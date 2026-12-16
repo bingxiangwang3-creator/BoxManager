@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>盒子标签 {{ box.bin_name }}</title>
+<link rel="icon" type="image/x-icon" href="/box/favicon.ico">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; background: #eef2f8; color: #17233d; }
+  .sheet { width: 360px; margin: 20px auto; padding: 22px; background: #fff; border: 1px solid #d9e2f0; border-radius: 16px; text-align: center; box-shadow: 0 12px 30px rgba(20,40,80,.12); }
+  .code { font-size: 36px; font-weight: 800; letter-spacing: 3px; color: #1d3f7a; margin-bottom: 6px; }
+  .name { color: #46546d; margin-bottom: 16px; min-height: 20px; }
+  .qr { width: 240px; height: 240px; display: block; margin: 0 auto; }
+  .hint { margin-top: 12px; color: #736f67; font-size: 13px; }
+  .no-print { text-align: center; margin-top: 20px; }
+  button { border: 0; border-radius: 9px; background: #2563eb; color: #fff; padding: 10px 22px; font-size: 15px; cursor: pointer; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .sheet { margin: 0; border: 0; box-shadow: none; width: 100%; }
+    .no-print { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="code">{{ box.bin_name }}</div>
+    <div class="name">{% if box.location %}{{ box.location }}{% endif %}</div>
+    <img class="qr" src="{{ qr_url }}" alt="盒子二维码">
+    <div class="hint">手机扫码查看盒内元件</div>
+  </div>
+  <div class="no-print"><button onclick="window.print()">打印标签</button></div>
+</body>
+</html>

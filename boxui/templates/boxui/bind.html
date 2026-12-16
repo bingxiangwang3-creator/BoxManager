@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>绑定设备 - 元件盒子</title>
+  <link rel="icon" type="image/x-icon" href="/box/favicon.ico">
+  <style>
+    :root { --navy: #1d355d; --primary: #2563eb; --muted: #64748b; --line: #dbe3ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #eef3fa; font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif; color: #1e293b; }
+    .card { width: min(430px, 100%); background: #fff; border-radius: 18px; padding: 28px; box-shadow: 0 24px 70px rgba(15, 23, 42, .16); }
+    h1 { margin: 0 0 8px; font-size: 24px; color: var(--navy); }
+    p { margin: 0 0 16px; color: var(--muted); line-height: 1.7; font-size: 14px; }
+    #status { min-height: 48px; padding: 12px; border-radius: 10px; background: #f5f8ff; border: 1px solid var(--line); color: #334155; }
+    #status.error { background: #fff1f2; border-color: #fecdd3; color: #b91c1c; }
+    #status.ok { background: #ecfdf5; border-color: #bbf7d0; color: #166534; }
+    a { display: inline-block; margin-top: 14px; color: var(--primary); text-decoration: none; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>元件盒子</h1>
+    <p>正在把这台设备绑定到账号，绑定成功后会自动进入元件盒子。</p>
+    <div id="status">正在绑定设备…</div>
+    <a href="/box/">返回登录页</a>
+  </div>
+  <script>
+    function getDeviceId() {
+      let id = localStorage.getItem('boxmanager.deviceId');
+      if (!id) {
+        id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('dev-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+        localStorage.setItem('boxmanager.deviceId', id);
+      }
+      return id;
+    }
+
+    (async () => {
+      const status = document.getElementById('status');
+      const token = new URLSearchParams(location.search).get('token') || '';
+      if (!token) {
+        status.className = 'error';
+        status.textContent = '缺少绑定码，请重新扫码或打开管理员生成的绑定链接。';
+        return;
+      }
+      try {
+        const response = await fetch('/box/api/bind/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ token, device_id: getDeviceId() }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok === false) {
+          throw new Error(data.error || ('绑定失败 ' + response.status));
+        }
+        status.className = 'ok';
+        status.textContent = '设备已绑定到账号：' + (data.name || '') + '，正在进入元件盒子…';
+        setTimeout(() => location.replace('/box/'), 600);
+      } catch (err) {
+        status.className = 'error';
+        status.textContent = err.message || '绑定失败';
+      }
+    })();
+  </script>
+</body>
+</html>
