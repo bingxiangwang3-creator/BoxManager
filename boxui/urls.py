@@ -8,6 +8,7 @@ urlpatterns = [
     path('favicon.ico', views.favicon, name='favicon'),
     path('bind/', views.bind_page, name='bind_page'),
     path('api/login/', views.api_login, name='login'),
+    path('api/change-password/', views.api_change_password, name='change_password'),
     path('api/guest/', views.api_guest_login, name='guest_login'),
     path('api/accounts/', views.api_accounts, name='accounts'),
     path('api/account-qr/', views.api_account_qr, name='account_qr'),

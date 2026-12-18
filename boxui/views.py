@@ -19,7 +19,7 @@ import qrcode.image.pure
 import qrcode.image.svg
 from PIL import Image
 from django.conf import settings
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, update_session_auth_hash
 from django.contrib.auth.models import User
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
@@ -293,6 +293,33 @@ def api_login(request):
         return _json_error('这个账号请使用绑定链接登录', 400)
     login(request, user)
     return JsonResponse({'ok': True, 'name': user.get_username(), 'openid': '', 'can_manage_accounts': _can_manage_accounts(user)})
+
+
+@csrf_exempt
+@require_http_methods(['POST'])
+def api_change_password(request):
+    user, error = _require_auth(request)
+    if error:
+        return error
+    if not _can_manage_accounts(user):
+        return _json_error('只有管理员可以修改密码', 403)
+    data = _body(request)
+    current = str(data.get('current_password') or '')
+    new_password = str(data.get('new_password') or '')
+    confirm = str(data.get('confirm_password') or '')
+    if not user.check_password(current):
+        return _json_error('当前密码不正确', 400)
+    if len(new_password) < 6:
+        return _json_error('新密码至少 6 位', 400)
+    if new_password != confirm:
+        return _json_error('两次输入的新密码不一致', 400)
+    if new_password == current:
+        return _json_error('新密码不能和当前密码相同', 400)
+    user.set_password(new_password)
+    user.save(update_fields=['password'])
+    update_session_auth_hash(request, user)
+    _log_operation(user.get_username(), '修改管理员密码', user.get_username(), '')
+    return JsonResponse({'ok': True, 'message': '管理员密码已修改'})
 
 
 @require_http_methods(['GET'])

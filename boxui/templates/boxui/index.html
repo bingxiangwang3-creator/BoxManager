@@ -316,7 +316,7 @@
     <button class="tab" data-tab="ledger">账目</button>
     <button class="tab" id="accountsTab" data-tab="accounts" style="display:none">账户管理</button>
   </nav>
-  <div class="userbox"><span id="userName"></span><button class="btn small" onclick="showLoginOverlay()">管理员登录</button></div>
+  <div class="userbox"><span id="userName"></span><button class="btn small" id="changePasswordBtn" style="display:none" onclick="showChangePassword()">修改密码</button><button class="btn small" onclick="showLoginOverlay()">管理员登录</button></div>
 </header>
 
 <main>
@@ -810,6 +810,18 @@
   </form>
 </div>
 
+<div id="changePasswordOverlay" class="login-overlay">
+  <form class="login-card" id="changePasswordForm" autocomplete="off">
+    <h1>修改管理员密码</h1>
+    <p>请输入当前密码，再输入两次新密码。</p>
+    <div class="field"><label>当前密码</label><input id="currentPassword" class="input" type="password" autocomplete="off" required></div>
+    <div class="field"><label>新密码</label><input id="newPassword" class="input" type="password" autocomplete="off" minlength="6" required></div>
+    <div class="field"><label>确认新密码</label><input id="confirmPassword" class="input" type="password" autocomplete="off" minlength="6" required></div>
+    <button class="btn primary" type="submit">保存新密码</button>
+    <button type="button" class="btn" onclick="closeChangePassword()">返回</button>
+  </form>
+</div>
+
 <!-- 编辑账目 -->
 <div class="modal-backdrop" id="ledgerEditModal">
   <div class="modal">
@@ -920,6 +932,7 @@ document.querySelectorAll('.tab').forEach((btn) => {
 
 async function boot(tryGuest = true) {
   state.authenticated = false;
+  $('changePasswordBtn').style.display = 'none';
   const params = new URLSearchParams(location.search);
   const box = params.get('box');
   const locationName = params.get('location');
@@ -931,6 +944,7 @@ async function boot(tryGuest = true) {
     state.authenticated = true;
     state.canManageAccounts = !!me.can_manage_accounts;
     $('accountsTab').style.display = state.canManageAccounts ? '' : 'none';
+    $('changePasswordBtn').style.display = state.canManageAccounts ? '' : 'none';
     if (box) openBox(box, null, 'components');
     else if (locationName) openLocationView(locationName);
     await Promise.all([refreshBoxes(), loadLocations(), loadEquipment(), loadUnits()]);
@@ -1002,6 +1016,35 @@ function openLoginOverlay() {
 function closeLoginOverlay() {
   $('loginOverlay').classList.remove('open');
 }
+
+function showChangePassword() {
+  $('changePasswordForm').reset();
+  $('changePasswordOverlay').classList.add('open');
+}
+
+function closeChangePassword() {
+  $('changePasswordForm').reset();
+  $('changePasswordOverlay').classList.remove('open');
+}
+
+$('changePasswordForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const result = await api('/box/api/change-password/', {
+      method: 'POST',
+      body: JSON.stringify({
+        current_password: $('currentPassword').value,
+        new_password: $('newPassword').value,
+        confirm_password: $('confirmPassword').value,
+      }),
+    });
+    closeChangePassword();
+    toast(result.message || '管理员密码已修改');
+  } catch (err) {
+    $('changePasswordForm').reset();
+    toast(err.message, true);
+  }
+});
 
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
