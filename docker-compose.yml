@@ -1,0 +1,23 @@
+version: "3"
+services:
+  boxmanager:
+    build: .
+    image: boxmanager:1.0
+    container_name: boxmanager
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+    environment:
+      BOX_DB_PATH: /data/db.sqlite3
+      BOX_BACKUP_DIR: /app/backups
+      BOX_PRINT_TRANSPORT: usb
+      BOX_PRINTER_DEVICE: /dev/usb/lp0
+      BOX_PRINTER_HEAD_MM: "24"
+    devices:
+      - /dev/usb/lp0:/dev/usb/lp0
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      - ./data:/data
+      - ./media:/app/media
+      - ./backups:/app/backups

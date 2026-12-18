@@ -1,0 +1,2755 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>元件盒子</title>
+<link rel="icon" type="image/x-icon" href="/box/favicon.ico">
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --ink: #192333;
+    --muted: #6d788c;
+    --line: #e3e8f0;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --green: #15803d;
+    --red: #dc2626;
+    --amber: #b45309;
+    --shadow: 0 12px 34px rgba(20, 36, 66, .12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei UI", "Segoe UI", "PingFang SC", sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 18px;
+    padding: 12px 22px;
+    background: #243b6b;
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(19, 40, 82, .22);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+  .brand strong { font-size: 19px; letter-spacing: .5px; }
+  .brand span { color: #b9c9e8; font-size: 12px; }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+  .tab {
+    border: 0; background: transparent; color: #dbe6fb;
+    padding: 8px 14px; border-radius: 999px;
+  }
+  .tab.active { background: #fff; color: #243b6b; font-weight: 700; }
+  .userbox { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 12px; }
+  .userbox #userName { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .userbox a { color: #fff; }
+  main { max-width: 1320px; margin: 0 auto; padding: 22px 22px 60px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .toolbar h2 { margin: 0; font-size: 21px; }
+  .toolbar .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 9px; padding: 8px 13px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .btn:hover { border-color: #b8c4d8; background: #f8faff; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.primary:hover { background: var(--primary-dark); }
+  .btn.danger { color: var(--red); }
+  .btn.small { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+  .input, .select, textarea {
+    width: 100%; border: 1px solid #cfd8e6; border-radius: 9px;
+    padding: 9px 11px; background: #fff; color: var(--ink); outline: none;
+  }
+  .input:focus, .select:focus, textarea:focus { border-color: #6b9af5; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+  .search { width: 240px; }
+  .qty-stepper { display: flex; align-items: center; gap: 8px; }
+  .qty-stepper .input { flex: 1; min-width: 0; text-align: center; }
+  .qty-btn {
+    width: 46px; height: 46px; border: 1px solid #cdd8eb; border-radius: 10px;
+    background: #f4f7fd; color: #1f4f9a; font-size: 24px; font-weight: 700;
+    line-height: 1; cursor: pointer; flex: 0 0 auto;
+  }
+  .qty-btn:hover { background: #e7eefc; border-color: #9eb7e6; }
+  .qty-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .box-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .box-card {
+    text-align: left; border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; background: var(--card); box-shadow: 0 3px 12px rgba(27,47,84,.05);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .box-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: #b9caf0; }
+  .box-code { font-size: 19px; font-weight: 800; letter-spacing: .4px; color: #1d3f7a; margin-top: 5px; }
+  .box-location { color: var(--muted); font-size: 12px; margin-top: 0; }
+  .box-created { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .box-stats { display: flex; gap: 18px; margin-top: 13px; }
+  .stat b { display: block; font-size: 20px; color: #1c2c4f; }
+  .stat span { color: var(--muted); font-size: 11px; }
+  .box-note { color: #8a93a5; font-size: 12px; margin-top: 8px; }
+  .low-alert { color: #b91c1c; font-size: 12px; margin-top: 8px; font-weight: 700; }
+  .mobile-only { display: none; }
+  .content-card { display: flex; flex-direction: column; gap: 8px; align-items: stretch; padding: 12px; border: 1px solid #e3e8f0; border-radius: 11px; margin-bottom: 8px; background: #fff; }
+  .card-no { color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1; }
+  .card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-row > strong { min-width: 0; white-space: nowrap; }
+  .card-qty { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .card-param { color: #4d5a72; }
+  .card-meta { color: var(--muted); font-size: 12px; }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  tr.focus-hit td { background: #fff7d6; }
+  .content-card.focus-hit { background: #fffbe8; border-color: #dfbb5b; }
+  @media (max-width: 760px) {
+    .desktop-contents { display: none; }
+    .mobile-only { display: block; }
+    .content-card { font-size: 13px; gap: 8px; }
+    .content-card strong { font-size: 12px; white-space: nowrap; }
+  }
+  .hierarchy-wrap { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: auto; }
+  .hierarchy-table { min-width: 860px; table-layout: fixed; }
+  .hierarchy-table.readonly-table { min-width: 760px; }
+  .hierarchy-table.equipment-table { min-width: 860px; }
+  .hierarchy-table th:nth-child(1) { width: 42%; }
+  .hierarchy-table th:nth-child(2) { width: 26%; }
+  .hierarchy-table th:nth-child(3) { width: 32%; }
+  .hierarchy-table td { word-break: break-word; }
+
+  .readonly-table .hier-qty { white-space: nowrap; }
+  .hierarchy-table .hier-column-row td:first-child,
+  .hierarchy-table .hier-component-row td:first-child { padding-left: 8px; }
+  .hierarchy-table .hier-column-row td:first-child,
+  .hierarchy-table .hier-component-row td:first-child,
+  .hierarchy-table .equipment-row td:first-child { text-align: center; padding-left: 4px; padding-right: 4px; }
+  .desktop-contents table th,
+  .desktop-contents table td,
+  .desktop-contents table th:first-child,
+  .desktop-contents table td:first-child { text-align: center; }
+  .hierarchy-table .hier-component-row td,
+  .hierarchy-table .equipment-row td { text-align: center; }
+  .hierarchy-table .hier-action-cell { text-align: center; }
+  .hierarchy-table .hier-actions,
+  .desktop-contents .hier-actions { justify-content: center; }
+  .hierarchy-table th { background: #eaf1fb; color: #34507f; }
+  .hier-location-row td { background: #eaf2ff; border-top: 1px solid #cbd9f1; border-bottom: 1px solid #cbd9f1; padding: 10px 12px; }
+  .hier-location-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .hier-location-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .hier-level { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; background: #dbe8ff; color: #315b9e; font-size: 11px; font-weight: 700; }
+  .hier-location-name { font-size: 16px; font-weight: 800; color: #173a75; }
+  .hier-count { color: var(--muted); font-size: 12px; }
+  .hier-qr-wrap { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; flex-shrink: 0; }
+  .hier-qr-wrap .btn { white-space: nowrap; }
+  .hier-qr { display: block; width: 76px; height: 76px; padding: 4px; border: 1px solid #cfdbef; border-radius: 8px; background: #fff; }
+  .hier-box-row td { background: #f7faff; border-bottom: 1px solid #e1e9f6; padding: 8px 12px; }
+  .hier-box-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-left: 16px; }
+  .hier-box-link { border: 0; background: transparent; padding: 0; color: #1d3f7a; font-weight: 800; font-size: 16px; cursor: pointer; }
+  .hier-box-link:hover { text-decoration: underline; }
+  .hier-box-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+  .hier-box-actions .btn { padding: 2px 6px; font-size: 11px; white-space: nowrap; }
+  .hier-column-row td { background: #f8faff; color: #53627a; font-size: 12px; font-weight: 700; border-bottom: 1px solid #e3ebf6; white-space: nowrap; text-align: center; }
+  .hier-column-row td:first-child { padding-left: 8px; }
+  .hier-component-row td:first-child { padding-left: 8px; }
+  .hier-qty { display: inline-block; padding: 1px 6px; border-radius: 999px; background: #edf3ff; color: #1d4ed8; font-weight: 700; font-size: 11px; white-space: nowrap; }
+  .hier-sub { margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.15; white-space: normal; }
+  .equipment-thumb { width: 38px; height: 38px; object-fit: cover; border-radius: 6px; border: 1px solid #d9e2f0; vertical-align: middle; margin-right: 6px; }
+  .equipment-image-preview { margin-top: 8px; display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+  .equipment-image-preview img { max-width: 240px; max-height: 180px; object-fit: contain; border: 1px solid #d9e2f0; border-radius: 10px; background: #fff; }
+  .equipment-photo { display: block; max-width: 100%; max-height: 320px; object-fit: contain; margin-top: 16px; border: 1px solid #d9e2f0; border-radius: 12px; background: #fff; }
+  .location-equipment-list { display: grid; gap: 10px; }
+  .location-equipment-card { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+  .location-equipment-photo { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); flex-shrink: 0; }
+  .location-equipment-info { flex: 1; min-width: 0; }
+  .location-equipment-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .unit-library { margin-top: 20px; }
+  .unit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .unit-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  .unit-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .unit-card-unit { font-size: 22px; font-weight: 800; color: #1d3f7a; }
+  .unit-card-category { color: var(--muted); font-size: 12px; }
+  .unit-alias-title { color: var(--muted); font-size: 12px; }
+  .unit-card textarea { min-height: 70px; resize: vertical; }
+  .unit-card-actions { display: flex; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  .param-unit-row { display: flex; gap: 8px; align-items: stretch; }
+  .param-unit-row .input { flex: 1; min-width: 0; }
+  .param-unit-row .select { width: 116px; flex-shrink: 0; }
+  .buyer-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .buyer-buttons { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .buyer-chip { display: inline-flex; align-items: center; gap: 0; border: 1px solid #d6dfed; border-radius: 999px; background: #fff; overflow: hidden; }
+  .buyer-chip.active { border-color: #2563eb; background: #2563eb; }
+  .buyer-name-btn { border: 0; background: transparent; color: #1e293b; padding: 5px 10px; font-size: 12px; white-space: nowrap; }
+  .buyer-chip.active .buyer-name-btn { color: #fff; }
+  .buyer-x-btn { border: 0; border-left: 1px solid #f0d4d4; background: #fff7f7; color: #b91c1c; padding: 5px 8px; font-size: 14px; line-height: 1; }
+  .buyer-chip.active .buyer-x-btn { border-left-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .14); color: #fff; }
+  .ledger-date { width: 150px; }
+  .ledger-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .ledger-table { min-width: 1100px; }
+  .ledger-table th, .ledger-table td { text-align: center; }
+  .ledger-total-row td { background: #f8faff; font-weight: 700; }
+  .hierarchy-table:not(.equipment-table) .hier-component-row td:nth-child(5),
+  .hierarchy-table:not(.equipment-table) .hier-column-row td:nth-child(5) { padding-left: 4px; padding-right: 4px; text-align: center; }
+  .hier-action-cell { text-align: right; }
+  .hier-actions { display: flex; flex-wrap: nowrap; gap: 6px; justify-content: flex-end; }
+  .hier-actions .btn { padding: 1px 3px; font-size: 10px; white-space: nowrap; }
+  .hierarchy-table .hier-component-row td.hier-action-cell,
+  .hierarchy-table .hier-column-row td.hier-action-cell { padding-left: 2px; padding-right: 2px; }
+  .hier-empty-row td { color: var(--muted); padding-left: 32px; }
+  .hierarchy-pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 12px; color: var(--muted); font-size: 12px; }
+  .pager-center { grid-column: 2; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+  .pager-count { grid-column: 3; justify-self: end; text-align: right; }
+  @media (max-width: 760px) {
+    .hier-location-name { font-size: 15px; }
+    .hier-location-row td { padding: 8px; }
+    .hierarchy-table th, .hierarchy-table td { padding: 7px 8px; font-size: 12px; }
+    .hierarchy-pager { display: flex; flex-wrap: wrap; justify-content: center; }
+    .pager-center { width: 100%; justify-content: center; }
+    .pager-count { width: 100%; text-align: right; }
+    .hier-actions .btn { padding: 1px 2px; font-size: 9px; }
+  }
+  .empty {
+    padding: 38px 20px; text-align: center; color: var(--muted);
+    border: 1px dashed #c8d2e2; border-radius: 14px; background: #fbfcfe;
+  }
+  .table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 700px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #edf1f7; vertical-align: middle; }
+  th { background: #f8faff; color: #53627a; font-size: 12px; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  .pill {
+    display: inline-block; border-radius: 999px; padding: 3px 9px;
+    font-size: 12px; background: #eaf0ff; color: #2b4f99; white-space: nowrap;
+  }
+  .pill.green { background: #e8f7ed; color: #17643a; }
+  .pill.amber { background: #fff4e3; color: #9a5200; }
+  .pill.red { background: #fdecec; color: #a51d1d; }
+  .muted { color: var(--muted); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; color: #53627a; }
+  .field .hint { color: #8a94a6; font-size: 11px; }
+  .form-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; max-width: 900px; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 25, 45, .48);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  #boxEditModal, #goodsEditModal { z-index: 70; }
+  .modal {
+    width: min(900px, 100%); max-height: 92vh; overflow: auto;
+    background: #fff; border-radius: 16px; box-shadow: 0 30px 80px rgba(5, 18, 42, .3);
+  }
+  .modal.small { width: min(520px, 100%); }
+  .modal-head {
+    position: sticky; top: 0; z-index: 2; background: #243b6b; color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; border-radius: 16px 16px 0 0;
+  }
+  .modal-head h3 { margin: 0; font-size: 17px; }
+  .close { border: 0; background: transparent; color: #fff; font-size: 24px; line-height: 1; }
+  .modal-body { padding: 18px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 18px; }
+  .box-detail-top { display: flex; gap: 18px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+  .box-detail-meta { flex: 1; min-width: 220px; }
+  .box-detail-meta h2 { margin: 0 0 6px; font-size: 28px; color: #1d3f7a; }
+  .qr-box { text-align: center; font-size: 12px; color: var(--muted); }
+  .qr-box img { width: 150px; height: 150px; display: block; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 6px; }
+  .qr-box a { color: var(--primary); font-size: 12px; }
+  .section-title { margin: 22px 0 10px; font-size: 15px; color: #2f405e; }
+  .toast {
+    position: fixed; right: 22px; bottom: 22px; z-index: 80;
+    background: #1e293b; color: #fff; padding: 11px 16px; border-radius: 10px;
+    box-shadow: var(--shadow); opacity: 0; transform: translateY(10px);
+    transition: all .2s ease; pointer-events: none; max-width: 360px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: #b91c1c; }
+  .login-overlay {
+    position: fixed; inset: 0; z-index: 100; display: none;
+    align-items: center; justify-content: center; padding: 18px;
+    background: linear-gradient(135deg, #1f3768, #0f213f);
+  }
+  .login-overlay.open { display: flex; }
+  .login-card { width: min(390px, 100%); background: #fff; border-radius: 18px; padding: 28px; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+  .login-card h1 { margin: 0 0 6px; font-size: 24px; }
+  .login-card p { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+  .login-card .field { margin-bottom: 12px; }
+  .login-card .btn { width: 100%; margin-top: 6px; padding: 10px; }
+  .account-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; margin-top: 14px; }
+  .account-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+  .account-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .account-device-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .account-link { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #f8faff; }
+  .account-link code { flex: 1; color: #34507f; font-size: 11px; word-break: break-all; }
+  .account-qr { width: 160px; height: 160px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .hidden { display: none !important; }
+  @media (max-width: 760px) {
+    .topbar { align-items: flex-start; flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+    .brand strong { font-size: 17px; }
+    .brand span { display: none; }
+    .tabs { order: 3; width: 100%; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; }
+    .userbox { margin-left: auto; }
+    main { padding: 16px 12px 50px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .search { width: 100%; }
+    .toolbar { align-items: flex-start; }
+    .actions { width: 100%; }
+    .actions .btn { flex: 1; }
+    .box-grid { grid-template-columns: 1fr; }
+    .modal-head { border-radius: 14px 14px 0 0; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><strong>元件盒子</strong><span>电子元件库存</span></div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="boxes">盒子</button>
+    <button class="tab" data-tab="equipment">设备</button>
+    <button class="tab" data-tab="units">单位库</button>
+    <button class="tab" data-tab="ledger">账目</button>
+    <button class="tab" id="accountsTab" data-tab="accounts" style="display:none">账户管理</button>
+  </nav>
+  <div class="userbox"><span id="userName"></span><button class="btn small" onclick="showLoginOverlay()">管理员登录</button></div>
+</header>
+
+<main>
+  <section id="tab-boxes" class="tab-panel active">
+    <div class="toolbar">
+      <div>
+        <h2>我的盒子</h2>
+        <div class="sub">按库位分组，直接列出下面的盒子和盒内元件。反查输入型号、名称或备注；数字和单位按参数匹配，例如 1kΩ 可搜 1000；已备案的单位别名（如千欧、km）也能搜到 kΩ。</div>
+      </div>
+      <div class="actions">
+        <input id="boxSearch" class="input search" placeholder="反查：型号、名称、备注或 1kΩ">
+        <button class="btn" onclick="runBoxSearch()">搜索</button>
+        <button class="btn" onclick="refreshBoxes()">刷新</button>
+        <button class="btn" onclick="openDeletedBoxes()">删除记录</button>
+        <button class="btn" onclick="openOperationLogs()">日志查看</button>
+        <button class="btn primary" onclick="openNewBoxLocation()">＋ 新建库位</button>
+      </div>
+    </div>
+    <div id="boxGrid"></div>
+    <div id="hierarchyPager" class="hierarchy-pager"></div>
+  </section>
+
+  <section id="tab-purchase" class="tab-panel">
+    <div class="toolbar">
+      <div>
+        <h2>采购入库</h2>
+        <div class="sub">买回来的元器件直接放进指定盒子，系统会自动增加库存并记录采购。</div>
+      </div>
+    </div>
+    <form class="form-card" id="purchaseForm">
+      <div class="form-grid">
+        <div class="field full">
+          <label>放入哪个盒子</label>
+          <select id="pBox" class="select"></select>
+        </div>
+        <div class="field">
+          <label>型号</label>
+          <input id="pCode" class="input" list="goodsList" placeholder="例如：RC0603FR-071KL、STM32F103C8T6、JLC-R1K" autocomplete="off">
+          <datalist id="goodsList"></datalist>
+          <span class="hint">已有的会自动带出名称和参数。</span>
+        </div>
+        <div class="field">
+          <label>参数</label>
+          <div class="param-unit-row">
+            <input id="pDesc" class="input" placeholder="数值，例如：10、4.7、100">
+            <select id="pUnit" class="select" aria-label="参数单位">
+              <option value="">单位</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>名称</label>
+          <input id="pName" class="input" placeholder="例如：电阻、电容、传感器">
+        </div>
+        <div class="field">
+          <label>数量</label>
+          <input id="pQty" class="input" type="number" min="1" step="1" placeholder="例如：1000">
+        </div>
+        <div class="field">
+          <label>单价（元）</label>
+          <input id="pPrice" class="input" type="number" min="0" step="any" placeholder="可填写，例如：0.50">
+          <span class="hint">总金额按数量自动计算并记入账目。</span>
+        </div>
+        <div class="field full">
+          <label>备注</label>
+          <input id="pNote" class="input" placeholder="可选，例如：2026 年 12 月批次">
+        </div>
+      </div>
+      <div class="actions" style="margin-top:16px">
+        <button type="submit" class="btn primary">确认入库</button>
+        <button type="button" class="btn" onclick="resetPurchase()">清空</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="tab-equipment" class="tab-panel">
+    <div class="toolbar">
+      <div>
+        <h2>我的设备</h2>
+        <div class="sub">按设备库位分组，直接列出每个库位下的设备。设备库位不和元件盒子混用。</div>
+      </div>
+      <div class="actions">
+        <input id="equipmentSearch" class="input search" placeholder="搜索设备名称/型号/编号/序列号">
+        <button class="btn" onclick="loadEquipment()">刷新</button>
+        <button class="btn" onclick="openLocation()">＋ 新增设备库位</button>
+        <button class="btn primary" onclick="openEquipment()">＋ 新增设备</button>
+      </div>
+    </div>
+    <div id="equipmentResult"></div>
+  </section>
+
+  <section id="tab-units" class="tab-panel">
+    <div class="toolbar">
+      <div>
+        <h2>单位标准库</h2>
+        <div class="sub">常用电阻、电容、电感等单位已内置。每个标准单位下面可备案别名，搜索别名会自动匹配标准单位，例如千欧、km 会匹配 kΩ；别名会自动补充大小写形式。</div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="loadUnits()">刷新</button>
+      </div>
+    </div>
+    <form id="unitCreateForm" class="form-card">
+      <h3 style="margin:0 0 12px;font-size:16px">备案新单位</h3>
+      <div class="form-grid">
+        <div class="field"><label>分类</label><input id="unitCategory" class="input" list="unitCategoryList" placeholder="例如：电阻、电容、电感"><datalist id="unitCategoryList">
+          <option value="电阻"></option><option value="电容"></option><option value="电感"></option>
+          <option value="频率"></option><option value="电压"></option><option value="电流"></option>
+          <option value="功率"></option><option value="其他"></option>
+        </datalist></div>
+        <div class="field"><label>标准单位</label><input id="unitCanonical" class="input" placeholder="例如：kΩ、uF" required></div>
+        <div class="field full"><label>别名（逗号、空格或换行分隔）</label><input id="unitAliases" class="input" placeholder="例如：千欧, km"></div>
+      </div>
+      <div style="margin-top:12px"><button class="btn primary" type="submit">备案单位</button></div>
+    </form>
+    <div id="unitResult"></div>
+  </section>
+
+  <section id="tab-ledger" class="tab-panel">
+    <div class="buyer-bar">
+      <button class="btn small primary" onclick="addLedgerBuyer()">＋ 添加购买人</button>
+      <button class="btn small" id="buyerEditBtn" onclick="toggleLedgerBuyerEdit()">编辑</button>
+      <div id="buyerButtons" class="buyer-buttons"></div>
+    </div>
+    <div class="toolbar">
+      <div>
+        <h2>账目</h2>
+        <div class="sub">手动添加购买账目，可按购买人查看。</div>
+      </div>
+      <div class="actions">
+        <input id="ledgerStartDate" class="input ledger-date" type="date" aria-label="开始日期" onchange="renderLedger()">
+        <span class="muted">至</span>
+        <input id="ledgerEndDate" class="input ledger-date" type="date" aria-label="结束日期" onchange="renderLedger()">
+        <button class="btn" onclick="exportLedger()">导出 CSV</button>
+        <button class="btn" onclick="clearLedgerDates()">清除日期</button>
+        <button class="btn" onclick="loadLedger()">刷新</button>
+      </div>
+    </div>
+    <form id="ledgerForm" class="form-card">
+      <h3 style="margin:0 0 12px;font-size:16px">添加账目</h3>
+      <div class="form-grid">
+        <div class="field"><label>购买人</label><select id="ledgerBuyer" class="select" required></select></div>
+        <div class="field"><label>购买时间</label><input id="ledgerTime" class="input" type="datetime-local" required></div>
+        <div class="field"><label>名称</label><input id="ledgerName" class="input" placeholder="例如：电阻、打印机" required></div>
+        <div class="field"><label>型号</label><input id="ledgerModel" class="input" placeholder="例如：R-0007、GB20"></div>
+        <div class="field"><label>参数</label><input id="ledgerParam" class="input" placeholder="例如：10kΩ"></div>
+        <div class="field"><label>数量</label><input id="ledgerQty" class="input" type="number" min="1" step="1" value="1" required></div>
+        <div class="field"><label>单价（元）</label><input id="ledgerPrice" class="input" type="number" min="0" max="99999999" step="0.0000000001" placeholder="例如：0.50"></div>
+        <div class="field"><label>金额</label><input id="ledgerAmount" class="input" disabled value="¥0.00"></div>
+        <div class="field full"><label>备注</label><input id="ledgerNote" class="input" placeholder="可选"></div>
+      </div>
+      <div class="actions" style="margin-top:12px"><button class="btn primary" type="submit">添加账目</button></div>
+    </form>
+    <div id="ledgerSummary" class="ledger-summary"></div>
+    <div id="ledgerResult"></div>
+  </section>
+
+  <section id="tab-accounts" class="tab-panel">
+    <div class="toolbar">
+      <div>
+        <h2>账户管理</h2>
+        <div class="sub">电脑输入人员信息创建账号；手机扫码或打开绑定链接后自动登录并绑定设备。每个账号可以绑定多台设备。</div>
+      </div>
+    </div>
+    <form id="accountCreateForm" class="form-card">
+      <div class="form-grid">
+        <div class="field"><label>账号名称（建议填写姓名）</label><input id="newAccountName" class="input" placeholder="例如：张三" required></div>
+      </div>
+      <div class="actions" style="margin-top:12px">
+        <button class="btn primary">创建账号</button>
+      </div>
+    </form>
+    <div id="accountList"></div>
+  </section>
+</main>
+
+<!-- 盒子删除记录 -->
+<div class="modal-backdrop" id="deletedBoxesModal">
+  <div class="modal">
+    <div class="modal-head"><h3>删除记录（保留 30 天）</h3><button class="close" onclick="closeModal('deletedBoxesModal')">×</button></div>
+    <div class="modal-body" id="deletedBoxesBody"></div>
+  </div>
+</div>
+
+<!-- 库位扫码只读预览 -->
+<div class="modal-backdrop" id="locationViewModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="locationViewTitle">库位</h3><button class="close" onclick="closeModal('locationViewModal')">×</button></div>
+    <div class="modal-body" id="locationViewBody"></div>
+  </div>
+</div>
+
+<!-- 采购入库弹窗 -->
+<div class="modal-backdrop" id="purchaseModal">
+  <div class="modal">
+    <div class="modal-head"><h3>采购入库</h3><button class="close" onclick="closeModal('purchaseModal')">×</button></div>
+    <div class="modal-body" id="purchaseModalBody"></div>
+  </div>
+</div>
+
+<!-- 操作日志 -->
+<div class="modal-backdrop" id="operationLogModal">
+  <div class="modal">
+    <div class="modal-head"><h3>操作日志（近30条）</h3><button class="close" onclick="closeModal('operationLogModal')">×</button></div>
+    <div class="modal-body" id="operationLogBody"></div>
+  </div>
+</div>
+
+<!-- 库位详情 -->
+<div class="modal-backdrop" id="boxLocationDetailModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="boxLocationDetailTitle">库位</h3><button class="close" onclick="closeModal('boxLocationDetailModal')">×</button></div>
+    <div class="modal-body" id="boxLocationDetailBody"></div>
+  </div>
+</div>
+
+<!-- 编辑库位名称 -->
+<div class="modal-backdrop" id="boxLocationEditModal">
+  <div class="modal small">
+    <div class="modal-head"><h3>编辑库位名称</h3><button class="close" onclick="closeModal('boxLocationEditModal')">×</button></div>
+    <form id="boxLocationEditForm">
+      <div class="modal-body">
+        <div class="field"><label>库位名称</label><input id="editBoxLocationName" class="input" required></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('boxLocationEditModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 新建库位 -->
+<div class="modal-backdrop" id="boxLocationModal">
+  <div class="modal small">
+    <div class="modal-head"><h3>新建库位</h3><button class="close" onclick="closeModal('boxLocationModal')">×</button></div>
+    <form id="boxLocationForm">
+      <div class="modal-body">
+        <div class="field"><label>库位名称</label><input id="newBoxLocationName" class="input" placeholder="例如：2号柜" required></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('boxLocationModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 新建盒子 -->
+<div class="modal-backdrop" id="boxModal">
+  <div class="modal small">
+    <div class="modal-head"><h3>入库盒子</h3><button class="close" onclick="closeModal('boxModal')">×</button></div>
+    <form id="newBoxForm">
+      <div class="modal-body">
+        <div class="field"><label>盒子编号/库位编码</label><input id="boxCode" class="input" placeholder="例如：41300001" required></div>
+        <div class="field"><label>摆放位置</label><input id="boxLocation" class="input" placeholder="例如：工作台旁边"></div>
+        <div class="field"><label>备注</label><input id="boxNote" class="input" placeholder="可选"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('boxModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<datalist id="typeSuggestions">
+  <option value="厚膜电阻"></option>
+  <option value="薄膜电阻"></option>
+  <option value="金属膜电阻"></option>
+  <option value="绕线电阻"></option>
+  <option value="合金电阻"></option>
+  <option value="碳膜电阻"></option>
+  <option value="电位器"></option>
+  <option value="电感"></option>
+  <option value="功率电感"></option>
+  <option value="磁珠"></option>
+  <option value="二极管"></option>
+  <option value="稳压二极管"></option>
+  <option value="肖特基二极管"></option>
+  <option value="发光二极管"></option>
+  <option value="三极管"></option>
+  <option value="MOS管"></option>
+  <option value="IGBT"></option>
+  <option value="芯片"></option>
+  <option value="单片机"></option>
+  <option value="稳压芯片"></option>
+  <option value="逻辑芯片"></option>
+  <option value="电源芯片"></option>
+  <option value="运放"></option>
+  <option value="存储器"></option>
+  <option value="接口芯片"></option>
+  <option value="晶振"></option>
+  <option value="连接器"></option>
+  <option value="接插件"></option>
+  <option value="开关"></option>
+  <option value="继电器"></option>
+  <option value="传感器"></option>
+  <option value="模块/开发板"></option>
+  <option value="工具/耗材"></option>
+  <option value="电阻"></option>
+  <option value="电容"></option>
+  <option value="其他"></option>
+</datalist>
+
+<datalist id="categorySuggestions">
+  <option value="贴片电阻"></option>
+  <option value="直插电阻"></option>
+  <option value="贴片电容"></option>
+  <option value="直插电容"></option>
+  <option value="陶瓷电容"></option>
+  <option value="瓷片电容"></option>
+  <option value="电解电容"></option>
+  <option value="铝电解电容"></option>
+  <option value="钽电容"></option>
+  <option value="薄膜电容"></option>
+  <option value="贴片电感"></option>
+  <option value="色环电感"></option>
+  <option value="二极管"></option>
+  <option value="三极管"></option>
+  <option value="稳压芯片"></option>
+  <option value="单片机"></option>
+  <option value="连接器"></option>
+  <option value="接插件"></option>
+  <option value="开关"></option>
+  <option value="传感器"></option>
+  <option value="晶振"></option>
+  <option value="工具"></option>
+  <option value="耗材"></option>
+  <option value="其他"></option>
+</datalist>
+
+<!-- 编辑盒子 -->
+<div class="modal-backdrop" id="boxEditModal">
+  <div class="modal small">
+    <div class="modal-head"><h3>编辑盒子</h3><button class="close" onclick="closeModal('boxEditModal')">×</button></div>
+    <form id="boxEditForm">
+      <div class="modal-body">
+        <div class="field"><label>盒子编号（不可修改）</label><input id="editBoxCode" class="input" disabled></div>
+        <div class="field"><label>摆放位置</label><input id="editBoxLocation" class="input" placeholder="例如：工作台旁边"></div>
+        <div class="field"><label>备注</label><input id="editBoxNote" class="input" placeholder="可选"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('boxEditModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 编辑元件 -->
+<div class="modal-backdrop" id="goodsEditModal">
+  <div class="modal small">
+    <div class="modal-head"><h3>编辑元件</h3><button class="close" onclick="closeModal('goodsEditModal')">×</button></div>
+    <form id="goodsEditForm">
+      <div class="modal-body">
+        <div class="field"><label>型号（修改后库存/采购/使用记录会同步）</label><input id="editGoodsCode" class="input" placeholder="例如：RC0603FR-071KL、STM32F103C8T6" required></div>
+        <div class="field"><label>参数</label><input id="editGoodsDesc" class="input" placeholder="例如：1kΩ、100nF、10µF"></div>
+        <div class="field"><label>名称</label><input id="editGoodsName" class="input" placeholder="例如：电阻、电容、传感器"></div>
+        <div class="field"><label>备注</label><textarea id="editGoodsNote" class="input" style="height:80px" placeholder="例如：特性、材质、RoHS 等"></textarea></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('goodsEditModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 盒子详情 -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="detailTitle">盒子详情</h3><button class="close" onclick="closeModal('detailModal')">×</button></div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- 移动 -->
+<div class="modal-backdrop" id="moveModal">
+  <div class="modal small">
+    <div class="modal-head"><h3>移动该元件的全部数量</h3><button class="close" onclick="closeModal('moveModal')">×</button></div>
+    <form id="moveForm">
+      <div class="modal-body">
+        <div class="field"><label>元件</label><input id="moveGoodsText" class="input" disabled></div>
+        <div class="field"><label>从盒子</label><input id="moveFromText" class="input" disabled></div>
+        <div class="field"><label>移到盒子</label><select id="moveTarget" class="select"></select></div>
+        <div class="field"><label>移动数量</label><input id="moveAllText" class="input" disabled></div>
+        <div class="muted">只移动这一种元件在该盒子里的全部数量，盒内其他元件不动。</div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('moveModal')">取消</button>
+        <button class="btn primary">确认移动所有</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 取用 -->
+<div class="modal-backdrop" id="useModal">
+  <div class="modal small">
+    <div class="modal-head"><h3>取用元器件</h3><button class="close" onclick="closeModal('useModal')">×</button></div>
+    <form id="useForm">
+      <div class="modal-body">
+        <div class="field"><label>型号</label><input id="useGoodsText" class="input" disabled></div>
+        <div class="field"><label>名称</label><input id="useGoodsName" class="input" disabled></div>
+        <div class="field"><label>参数</label><input id="useGoodsParam" class="input" disabled></div>
+        <div class="field"><label>所在盒子</label><input id="useBinText" class="input" disabled></div>
+        <div class="field"><label>取用数量</label>
+          <div class="qty-stepper">
+            <button type="button" id="useDec" class="qty-btn" onclick="stepUse(-1)" aria-label="减少数量">−</button>
+            <input id="useQty" class="input" type="number" min="1" step="1" required>
+            <button type="button" id="useInc" class="qty-btn" onclick="stepUse(1)" aria-label="增加数量">＋</button>
+          </div>
+        </div>
+        <div class="field"><label>备注（可选）</label><input id="useNote" class="input" placeholder="例如：做某某项目用"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('useModal')">取消</button>
+        <button class="btn primary">确认取用</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 设备 -->
+<div class="modal-backdrop" id="equipmentModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="equipmentTitle">新增设备</h3><button class="close" onclick="closeModal('equipmentModal')">×</button></div>
+    <form id="equipmentForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>设备型号</label><input id="eModel" class="input" placeholder="例如：UT181A"></div>
+          <div class="field"><label>编号</label><input id="eCode" class="input" placeholder="留空自动生成 EQ-0001"></div>
+          <div class="field"><label>名称</label><input id="eName" class="input" placeholder="例如：万用表" required></div>
+          <div class="field"><label>设备库位</label><select id="eLocation" class="select"><option value="">未填写库位</option></select></div>
+          <div class="field"><label>状态</label><select id="eStatus" class="select"><option value="in_use">在位</option><option value="lent">借用中</option></select></div>
+          <div class="field"><label>入库日期</label><input id="ePurchaseDate" class="input" type="date"></div>
+          <div class="field"><label>价格（元）</label><input id="ePrice" class="input" type="number" min="0" step="any" placeholder="可填写"></div>
+          <div class="field"><label>备注</label><input id="eNote" class="input" placeholder="可选"></div>
+          <div class="field full">
+            <label>设备图片</label>
+            <input id="eImage" class="input" type="file" accept="image/*" capture="environment">
+            <div id="eImagePreviewWrap" class="equipment-image-preview" style="display:none">
+              <img id="eImagePreview" alt="设备图片">
+              <button type="button" class="btn small" onclick="clearEquipmentImage()">移除图片</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('equipmentModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 设备二维码/详情 -->
+<div class="modal-backdrop" id="equipmentDetailModal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="equipmentDetailTitle">设备</h3><button class="close" onclick="closeModal('equipmentDetailModal')">×</button></div>
+    <div class="modal-body" id="equipmentDetailBody"></div>
+  </div>
+</div>
+
+<!-- 设备库位 -->
+<div class="modal-backdrop" id="locationModal">
+  <div class="modal small">
+    <div class="modal-head"><h3 id="locationTitle">新增设备库位</h3><button class="close" onclick="closeModal('locationModal')">×</button></div>
+    <form id="locationForm">
+      <div class="modal-body">
+        <div class="field"><label>库位名称</label><input id="lName" class="input" placeholder="例如：工具柜 A" required></div>
+        <div class="field"><label>备注</label><input id="lNote" class="input" placeholder="可选"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal('locationModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="loginOverlay" class="login-overlay">
+  <form class="login-card" id="loginForm">
+    <h1>元件盒子</h1>
+    <p>管理员登录。未注册用户会自动以游客身份进入。</p>
+    <div class="field"><label>用户名</label><input id="loginName" class="input" value="admin" autocomplete="username" required></div>
+    <div class="field"><label>密码</label><input id="loginPassword" class="input" type="password" placeholder="请输入密码" autocomplete="off" required></div>
+    <div class="muted" style="margin-bottom:10px">电脑管理员使用密码登录；手机账号请使用管理员生成的绑定链接。未注册用户会自动以“游客-进入时间”身份进入，操作记录记在该游客名下。</div>
+    <button class="btn primary" type="submit">登录</button>
+    <button type="button" class="btn" onclick="closeLoginOverlay()">返回</button>
+  </form>
+</div>
+
+<!-- 编辑账目 -->
+<div class="modal-backdrop" id="ledgerEditModal">
+  <div class="modal">
+    <div class="modal-head"><h3>编辑账目</h3><button class="close" onclick="closeModal('ledgerEditModal')">×</button></div>
+    <form id="ledgerEditForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>购买人</label><select id="leBuyer" class="select" required></select></div>
+          <div class="field"><label>购买时间</label><input id="leTime" class="input" type="datetime-local" required></div>
+          <div class="field"><label>名称</label><input id="leName" class="input" required></div>
+          <div class="field"><label>型号</label><input id="leModel" class="input"></div>
+          <div class="field"><label>参数</label><input id="leParam" class="input"></div>
+          <div class="field"><label>数量</label><input id="leQty" class="input" type="number" min="1" step="1" required></div>
+          <div class="field"><label>单价（元）</label><input id="lePrice" class="input" type="number" min="0" max="99999999" step="0.0000000001"></div>
+          <div class="field"><label>金额</label><input id="leAmount" class="input" disabled></div>
+          <div class="field full"><label>备注</label><input id="leNote" class="input"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn danger" onclick="deleteLedgerEntry()">删除</button>
+        <button type="button" class="btn" onclick="closeModal('ledgerEditModal')">取消</button>
+        <button class="btn primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const state = {
+  boxes: [],
+  boxLocations: [],
+  goods: [],
+  locations: [],
+  equipment: [],
+  units: [],
+  ledger: [],
+  ledgerBuyers: [],
+  ledgerBuyerFilter: '',
+  ledgerBuyerEditMode: false,
+  editingLedgerId: null,
+  ledgerSummary: { count: 0, component_count: 0, equipment_count: 0, total_amount: '0' },
+  locationViewName: '',
+  pendingEquipmentImage: null,
+  removeEquipmentImage: false,
+  currentBoxCode: null,
+  boxModalMode: 'history',
+  canManageAccounts: false,
+  authenticated: false,
+  accounts: [],
+  hierarchy: null,
+  hierarchyMode: 'all',
+  hierarchyPage: 1,
+  hierarchyPages: 1,
+  hierarchyTotal: 0,
+  expandedBoxes: new Set(),
+  editingBoxLocationName: null,
+  editingEquipmentId: null,
+  editingLocationId: null,
+  move: null,
+};
+
+const HIERARCHY_PAGE_SIZE = 1000;
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options,
+  });
+  if (res.status === 401) {
+    openLoginOverlay();
+    throw new Error('请先登录');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) {
+    throw new Error(data.error || data.detail || ('请求失败 ' + res.status));
+  }
+  return data;
+}
+
+function toast(message, error = false, duration = 2800) {
+  const t = $('toast');
+  t.textContent = message;
+  t.classList.toggle('error', !!error);
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), duration);
+}
+
+function closeModal(id) { $(id).classList.remove('open'); }
+function openModal(id) { $(id).classList.add('open'); }
+
+document.querySelectorAll('.tab').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
+    const name = btn.dataset.tab;
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (name === 'equipment') loadEquipment();
+    if (name === 'units') loadUnits();
+    if (name === 'ledger') loadLedger();
+    if (name === 'accounts') loadAccounts();
+  });
+});
+
+async function boot(tryGuest = true) {
+  state.authenticated = false;
+  const params = new URLSearchParams(location.search);
+  const box = params.get('box');
+  const locationName = params.get('location');
+  const equipmentCode = params.get('equipment');
+  try {
+    const me = await api('/box/api/me/');
+    $('loginOverlay').classList.remove('open');
+    $('userName').textContent = me.name;
+    state.authenticated = true;
+    state.canManageAccounts = !!me.can_manage_accounts;
+    $('accountsTab').style.display = state.canManageAccounts ? '' : 'none';
+    if (box) openBox(box, null, 'components');
+    else if (locationName) openLocationView(locationName);
+    await Promise.all([refreshBoxes(), loadLocations(), loadEquipment(), loadUnits()]);
+    if (equipmentCode && !box && !locationName) {
+      const target = (state.equipment || []).find((item) => item.code === equipmentCode);
+      if (target) openEquipmentDetail(target.id);
+      else toast('没有找到这个设备', true);
+    }
+  } catch (e) {
+    if (tryGuest) {
+      try {
+        const guestResponse = await fetch('/box/api/guest/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: '{}',
+        });
+        if (guestResponse.ok) {
+          await boot(false);
+          return;
+        }
+      } catch (guestError) { /* fall through to public read-only view */ }
+    }
+    if (locationName) {
+      try {
+        const response = await fetch('/box/api/public/locations/?location=' + encodeURIComponent(locationName));
+        if (response.ok) {
+          const data = await response.json();
+          if (data.ok) {
+            $('loginOverlay').classList.remove('open');
+            renderLocationView(data);
+            return;
+          }
+        }
+      } catch (publicError) { /* 无法只读打开时回到登录 */ }
+    }
+    if (box) {
+      try {
+        const response = await fetch('/box/api/public/boxes/' + encodeURIComponent(box) + '/');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.ok) {
+            $('loginOverlay').classList.remove('open');
+            renderPublicBoxDetail(data.box);
+            return;
+          }
+        }
+      } catch (publicError) { /* 无法只读打开时回到登录 */ }
+    }
+    openLoginOverlay();
+  }
+}
+
+function showLoginFromScan() {
+  closeModal('detailModal');
+  openLoginOverlay();
+}
+
+function showLoginOverlay() {
+  openLoginOverlay();
+}
+
+function openLoginOverlay() {
+  const password = $('loginPassword');
+  if (password) password.value = '';
+  $('loginOverlay').classList.add('open');
+}
+
+function closeLoginOverlay() {
+  $('loginOverlay').classList.remove('open');
+}
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/box/api/login/', {
+      method: 'POST',
+      body: JSON.stringify({ name: $('loginName').value, password: $('loginPassword').value }),
+    });
+    await boot();
+  } catch (err) {
+    $('loginPassword').value = '';
+    toast(err.message, true);
+  }
+});
+
+async function refreshBoxes() {
+  try {
+    const data = await api('/box/api/boxes/');
+    state.boxes = data.boxes;
+    state.boxLocations = data.box_locations || [];
+    state.lastBoxCode = data.last_box_code || '';
+    if (($('boxSearch').value || '').trim()) {
+      await runBoxSearch(false);
+    } else {
+      state.hierarchyMode = 'all';
+      state.hierarchy = buildBoxHierarchy(state.boxes, state.boxLocations);
+      state.hierarchyPage = 1;
+      renderBoxes();
+    }
+    fillBoxSelects();
+  } catch (e) { toast(e.message, true); }
+}
+
+function buildBoxHierarchy(boxes, locationNames = []) {
+  const locationMap = new Map();
+  (locationNames || []).forEach((name) => {
+    const location = String(name || '').trim();
+    if (!location || locationMap.has(location)) return;
+    locationMap.set(location, { location, hasLocation: true, boxes: [] });
+  });
+  (boxes || []).forEach((box) => {
+    const rawLocation = String(box.location || '').trim();
+    const location = rawLocation || '未填写库位';
+    let group = locationMap.get(location);
+    if (!group) {
+      group = { location, hasLocation: !!rawLocation, boxes: [] };
+      locationMap.set(location, group);
+    }
+    const components = (box.contents || []).map((c) => ({
+      goods_code: c.goods_code || '',
+      name: c.name || c.category || '',
+      param: c.goods_desc || '',
+      type: c.parameter || c.category || '',
+      package: c.package || '',
+      note: c.note || '',
+      qty: Number(c.qty) || 0,
+    })).sort((a, b) => a.goods_code.localeCompare(b.goods_code));
+    group.boxes.push({
+      bin_name: box.bin_name,
+      components,
+      item_count: components.length,
+      total_qty: components.reduce((sum, c) => sum + c.qty, 0),
+      low_count: Number(box.low_count) || 0,
+    });
+  });
+  return [...locationMap.values()];
+}
+
+function buildItemHierarchy(items) {
+  const locationMap = new Map();
+  (items || []).forEach((item) => {
+    const rawLocation = String(item.location || '').trim();
+    const location = rawLocation || '未填写库位';
+    let group = locationMap.get(location);
+    if (!group) {
+      group = { location, hasLocation: !!rawLocation, boxes: [] };
+      locationMap.set(location, group);
+    }
+    let box = group.boxes.find((b) => b.bin_name === item.bin_name);
+    if (!box) {
+      box = { bin_name: item.bin_name, components: [], item_count: 0, total_qty: 0 };
+      group.boxes.push(box);
+    }
+    const component = {
+      goods_code: item.goods_code || '',
+      name: item.name || item.type || '',
+      param: item.goods_desc || '',
+      type: item.parameter || item.type || '',
+      package: item.package || '',
+      note: item.note || '',
+      qty: Number(item.qty) || 0,
+    };
+    box.components.push(component);
+    box.item_count += 1;
+    box.total_qty += component.qty;
+  });
+  const result = [...locationMap.values()];
+  const locationOrder = new Map((state.boxLocations || []).map((name, index) => [name, index]));
+  const boxOrder = new Map((state.boxes || []).map((box, index) => [box.bin_name, index]));
+  result.forEach((group) => {
+    group.boxes.sort((a, b) => (boxOrder.get(a.bin_name) ?? Number.MAX_SAFE_INTEGER) - (boxOrder.get(b.bin_name) ?? Number.MAX_SAFE_INTEGER));
+    group.boxes.forEach((box) => box.components.sort((a, b) => a.goods_code.localeCompare(b.goods_code)));
+  });
+  result.sort((a, b) => (locationOrder.get(a.location) ?? Number.MAX_SAFE_INTEGER) - (locationOrder.get(b.location) ?? Number.MAX_SAFE_INTEGER));
+  return result;
+}
+
+function hierarchyTableHtml(hierarchy, options = {}) {
+  const showLocation = options.showLocation !== false;
+  const showQr = options.showQr !== false;
+  const boxClickable = options.boxClickable !== false;
+  const showActions = options.showActions === true;
+  const showBoxActions = options.showBoxActions !== undefined ? options.showBoxActions : showActions;
+  const collapsible = options.collapsible === true;
+  const expandedBoxes = options.expandedBoxes;
+  const columnCount = showActions ? 7 : 6;
+  const colgroup = showActions
+    ? '<colgroup><col style="width:6%"><col style="width:16%"><col style="width:10%"><col style="width:11%"><col style="width:9%"><col style="width:26%"><col style="width:22%"></colgroup>'
+    : '<colgroup><col style="width:7%"><col style="width:26%"><col style="width:13%"><col style="width:17%"><col style="width:12%"><col style="width:25%"></colgroup>';
+  const rows = [];
+  hierarchy.forEach((group) => {
+    if (showLocation) {
+      const boxCount = group.boxes.length;
+      const itemCount = group.boxes.reduce((sum, box) => sum + box.item_count, 0);
+      const totalQty = group.boxes.reduce((sum, box) => sum + box.total_qty, 0);
+      const qr = showQr && group.hasLocation
+        ? `<div class="hier-qr-wrap"><button class="btn small" onclick="startLocationBoxInbound('${esc(group.location)}')">盒子入库</button><button class="btn small" onclick="openBoxLocationDetail('${esc(group.location)}')">详情</button></div>`
+        : '';
+      rows.push(`<tr class="hier-location-row"><td colspan="${columnCount}"><div class="hier-location-line">
+        <div class="hier-location-title"><span class="hier-level">库位</span><span class="hier-location-name">${esc(group.location)}</span><span class="hier-count">${boxCount} 个盒子 · ${itemCount} 种元件 · ${totalQty} 个</span></div>
+        ${qr}
+      </div></td></tr>`);
+    }
+    group.boxes.forEach((box) => {
+      const hasComponents = box.components.length > 0;
+      const expanded = !collapsible || (expandedBoxes && expandedBoxes.has(box.bin_name));
+      let boxLabel;
+      if (collapsible) {
+        boxLabel = `<button class="hier-box-link" aria-expanded="${expanded}" onclick="toggleBoxExpand('${esc(box.bin_name)}')">${expanded ? '▾' : '▸'} ${esc(box.bin_name)}</button>`;
+      } else if (boxClickable) {
+        boxLabel = `<button class="hier-box-link" onclick="openBox('${esc(box.bin_name)}')">${esc(box.bin_name)}</button>`;
+      } else {
+        boxLabel = `<strong>${esc(box.bin_name)}</strong>`;
+      }
+      const boxActions = showBoxActions
+        ? `<div class="hier-box-actions"><button class="btn small" onclick="openBox('${esc(box.bin_name)}')">使用记录</button><button class="btn small" onclick="startBoxPurchase('${esc(box.bin_name)}')">元件入库</button><button class="btn small" onclick="printBoxOnPc('${esc(box.bin_name)}')">打印盒子码</button></div>`
+        : '';
+      rows.push(`<tr class="hier-box-row"><td colspan="${columnCount}"><div class="hier-box-line"><span class="hier-level">盒子</span>${boxLabel}<span class="hier-count">${box.item_count} 种元件 · ${box.total_qty} 个</span>${boxActions}</div></td></tr>`);
+      if (!expanded) return;
+      if (!hasComponents) {
+        rows.push(`<tr class="hier-empty-row"><td colspan="${columnCount}">暂无元件</td></tr>`);
+        return;
+      }
+      rows.push(`<tr class="hier-column-row"><td>序号</td><td>型号</td><td>名称</td><td>参数</td><td>数量</td><td>备注</td>${showActions ? '<td class="hier-action-cell">操作</td>' : ''}</tr>`);
+      box.components.forEach((component, index) => {
+        const actions = showActions
+          ? `<td class="hier-action-cell"><div class="hier-actions">
+              <button class="btn small primary" onclick="openUseFromHierarchy('${esc(component.goods_code)}','${esc(component.name || '')}','${esc(component.param || '')}','${esc(box.bin_name)}',${component.qty})">取用</button>
+              <button class="btn small" onclick="openMoveFromHierarchy('${esc(component.goods_code)}','${esc(component.name || '')}','${esc(box.bin_name)}',${component.qty})">移动</button>
+              <button class="btn small" onclick="openGoodsEditFromHierarchy('${esc(box.bin_name)}','${esc(component.goods_code)}')">编辑</button>
+            </div></td>`
+          : '';
+        rows.push(`<tr class="hier-component-row"><td>${String(index + 1).padStart(2, '0')}</td><td>${esc(component.goods_code)}</td><td>${esc(component.name || '')}</td><td>${esc(component.param || '-')}</td><td><span class="hier-qty">${esc(component.qty)}</span></td><td>${esc(component.note || '无')}</td>${actions}</tr>`);
+      });
+    });
+  });
+  return `<div class="hierarchy-wrap"><table class="hierarchy-table${showActions ? '' : ' readonly-table'}">
+    ${colgroup}
+    <tbody>${rows.join('')}</tbody>
+  </table></div>`;
+}
+
+function renderBoxes() {
+  const hierarchy = state.hierarchy || buildBoxHierarchy(state.boxes, state.boxLocations);
+  state.hierarchy = hierarchy;
+  const allRows = [];
+  hierarchy.forEach((group) => group.boxes.forEach((box) => box.components.forEach((component) => {
+    allRows.push({ group, box, component });
+  })));
+  const total = allRows.length;
+  const totalPages = Math.max(1, Math.ceil(total / HIERARCHY_PAGE_SIZE));
+  let current = parseInt(state.hierarchyPage, 10) || 1;
+  current = Math.min(Math.max(1, current), totalPages);
+  state.hierarchyPage = current;
+  state.hierarchyPages = totalPages;
+  state.hierarchyTotal = total;
+  const pageMap = new Map();
+  function pageLocation(group) {
+    let entry = pageMap.get(group.location);
+    if (!entry) {
+      entry = { location: group.location, hasLocation: group.hasLocation, boxes: [] };
+      pageMap.set(group.location, entry);
+    }
+    return entry;
+  }
+  function pageBox(group, box) {
+    const locationEntry = pageLocation(group);
+    let entry = locationEntry.boxes.find((b) => b.bin_name === box.bin_name);
+    if (!entry) {
+      entry = { bin_name: box.bin_name, components: [], item_count: 0, total_qty: 0 };
+      locationEntry.boxes.push(entry);
+    }
+    return entry;
+  }
+  allRows.slice((current - 1) * HIERARCHY_PAGE_SIZE, current * HIERARCHY_PAGE_SIZE).forEach(({ group, box, component }) => {
+    const locationEntry = pageLocation(group);
+    const boxEntry = locationEntry.boxes.find((b) => b.bin_name === box.bin_name) || pageBox(group, box);
+    boxEntry.components.push(component);
+    boxEntry.item_count += 1;
+    boxEntry.total_qty += component.qty;
+  });
+  if (state.hierarchyMode !== 'search' && current === 1) {
+    hierarchy.forEach((group) => group.boxes.forEach((box) => {
+      if (!box.components.length) pageBox(group, box);
+    }));
+    hierarchy.forEach((group) => {
+      if (!group.boxes.length) pageLocation(group);
+    });
+  }
+  const pageHierarchy = [...pageMap.values()];
+  const el = $('boxGrid');
+  if (!pageHierarchy.length) {
+    const q = ($('boxSearch').value || '').trim();
+    el.innerHTML = state.hierarchyMode === 'search'
+      ? `<div class="empty">没有找到匹配“${esc(q)}”的元件。可按参数、类型或盒子编号搜索。</div>`
+      : '<div class="empty">还没有盒子。</div>';
+    $('hierarchyPager').innerHTML = '';
+    return;
+  }
+  el.innerHTML = hierarchyTableHtml(pageHierarchy, { showLocation: true, showQr: true, boxClickable: true, showActions: true, collapsible: true, expandedBoxes: state.expandedBoxes });
+  const pager = `
+    <div class="pager-center">
+      <button class="btn small" ${current <= 1 ? 'disabled' : ''} onclick="changeHierarchyPage(-1)" aria-label="上一页">←</button>
+      <span>第 ${current} 页 / 共 ${totalPages} 页</span>
+      <button class="btn small" ${current >= totalPages ? 'disabled' : ''} onclick="changeHierarchyPage(1)" aria-label="下一页">→</button>
+    </div>
+    <div class="pager-count">${state.hierarchyMode === 'search' ? '匹配' : '共'} ${total} 个元件 · 每页最多 ${HIERARCHY_PAGE_SIZE} 个</div>`;
+  $('hierarchyPager').innerHTML = pager;
+}
+
+async function runBoxSearch(resetPage = true) {
+  const q = ($('boxSearch').value || '').trim();
+  try {
+    if (q) {
+      const data = await api('/box/api/items/?q=' + encodeURIComponent(q));
+      const hierarchy = buildItemHierarchy(data.items);
+      state.hierarchyMode = 'search';
+      state.hierarchy = hierarchy;
+      state.expandedBoxes = new Set();
+      hierarchy.forEach((group) => group.boxes.forEach((box) => state.expandedBoxes.add(box.bin_name)));
+    } else {
+      state.hierarchyMode = 'all';
+      state.hierarchy = buildBoxHierarchy(state.boxes, state.boxLocations);
+      state.expandedBoxes = new Set();
+    }
+    if (resetPage) state.hierarchyPage = 1;
+    renderBoxes();
+  } catch (e) { toast(e.message, true); }
+}
+
+function toggleBoxExpand(binName) {
+  if (state.expandedBoxes.has(binName)) state.expandedBoxes.delete(binName);
+  else state.expandedBoxes.add(binName);
+  renderBoxes();
+}
+
+function changeHierarchyPage(delta) {
+  const next = state.hierarchyPage + delta;
+  if (next < 1 || next > state.hierarchyPages) return;
+  state.hierarchyPage = next;
+  renderBoxes();
+}
+
+let boxSearchTimer = null;
+$('boxSearch').addEventListener('input', () => {
+  clearTimeout(boxSearchTimer);
+  boxSearchTimer = setTimeout(() => runBoxSearch(), 300);
+});
+$('boxSearch').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  clearTimeout(boxSearchTimer);
+  runBoxSearch();
+});
+
+function lastEnteredBoxCode() {
+  try {
+    const stored = localStorage.getItem('boxmanager.lastBoxCode') || '';
+    if (stored) return stored;
+  } catch (e) { /* ignore */ }
+  return state.lastBoxCode || '';
+}
+
+function saveLastBoxCode(code) {
+  try { localStorage.setItem('boxmanager.lastBoxCode', code); } catch (e) { /* ignore */ }
+}
+
+const LEDGER_DECIMALS = 10;
+const LEDGER_SCALE = 10n ** BigInt(LEDGER_DECIMALS);
+
+function parseLedgerScaled(value) {
+  let text = String(value == null ? '' : value).trim();
+  if (!text) return 0n;
+  if (/[eE]/.test(text)) {
+    const numeric = Number(text);
+    if (!Number.isFinite(numeric)) return 0n;
+    text = numeric.toFixed(LEDGER_DECIMALS);
+  }
+  let negative = false;
+  if (text.startsWith('-')) {
+    negative = true;
+    text = text.slice(1);
+  } else if (text.startsWith('+')) {
+    text = text.slice(1);
+  }
+  if (!/^\d*(\.\d*)?$/.test(text)) return 0n;
+  const parts = text.split('.');
+  const integer = parts[0] || '0';
+  let fraction = parts[1] || '';
+  fraction = fraction.slice(0, LEDGER_DECIMALS).padEnd(LEDGER_DECIMALS, '0');
+  const scaled = BigInt(integer) * LEDGER_SCALE + BigInt(fraction || '0');
+  return negative ? -scaled : scaled;
+}
+
+function formatLedgerScaled(scaled) {
+  const negative = scaled < 0n;
+  let digits = (negative ? -scaled : scaled).toString().padStart(LEDGER_DECIMALS + 1, '0');
+  const integer = digits.slice(0, -LEDGER_DECIMALS);
+  let fraction = digits.slice(-LEDGER_DECIMALS).replace(/0+$/, '');
+  if (fraction.length < 2) fraction = fraction.padEnd(2, '0');
+  return (negative ? '-¥' : '¥') + integer + '.' + fraction;
+}
+
+function formatLedgerMoney(value) {
+  return formatLedgerScaled(parseLedgerScaled(value));
+}
+
+function localDatetimeValue(date = new Date()) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function ledgerBuyerNames() {
+  return [...(state.ledgerBuyers || [])].sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
+}
+
+function fillLedgerBuyerSelect() {
+  const select = $('ledgerBuyer');
+  if (!select) return;
+  const names = ledgerBuyerNames();
+  const current = select.value;
+  select.innerHTML = '<option value="">请选择购买人</option>' +
+    names.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
+  const preferred = state.ledgerBuyerFilter || current;
+  if (preferred && names.includes(preferred)) select.value = preferred;
+}
+
+function updateLedgerAmount() {
+  const qty = parseInt($('ledgerQty').value || '0', 10) || 0;
+  const price = parseLedgerScaled($('ledgerPrice').value);
+  $('ledgerAmount').value = formatLedgerScaled(price * BigInt(qty));
+}
+
+function resetLedgerForm(keepBuyer = '') {
+  $('ledgerForm').reset();
+  $('ledgerTime').value = localDatetimeValue();
+  $('ledgerQty').value = '1';
+  fillLedgerBuyerSelect();
+  const names = ledgerBuyerNames();
+  const preferred = keepBuyer || state.ledgerBuyerFilter || names[0] || '';
+  if ($('ledgerBuyer') && names.includes(preferred)) $('ledgerBuyer').value = preferred;
+  updateLedgerAmount();
+}
+
+async function loadLedger() {
+  try {
+    const data = await api('/box/api/ledger/');
+    state.ledger = data.entries || [];
+    state.ledgerBuyers = data.buyers || [];
+    if (state.ledgerBuyerFilter && !ledgerBuyerNames().includes(state.ledgerBuyerFilter)) {
+      state.ledgerBuyerFilter = '';
+    }
+    fillLedgerBuyerSelect();
+    renderLedger();
+  } catch (e) { toast(e.message, true); }
+}
+
+function renderLedger() {
+  const names = ledgerBuyerNames();
+  if ($('buyerEditBtn')) $('buyerEditBtn').textContent = state.ledgerBuyerEditMode ? '完成' : '编辑';
+  $('buyerButtons').innerHTML = `
+    <button class="btn small ${!state.ledgerBuyerFilter ? 'primary' : ''}" onclick="selectLedgerBuyer('')">全部</button>
+    ${names.map((name) => `<span class="buyer-chip ${state.ledgerBuyerFilter === name ? 'active' : ''}">
+      <button class="buyer-name-btn" onclick="selectLedgerBuyer('${esc(name)}')">${esc(name)}</button>
+      ${state.ledgerBuyerEditMode ? `<button class="buyer-x-btn" onclick="deleteLedgerBuyer('${esc(name)}')" title="删除购买人" aria-label="删除购买人">×</button>` : ''}
+    </span>`).join('')}`;
+  const startDate = $('ledgerStartDate') ? $('ledgerStartDate').value : '';
+  const endDate = $('ledgerEndDate') ? $('ledgerEndDate').value : '';
+  let entries = state.ledger;
+  if (state.ledgerBuyerFilter) entries = entries.filter((entry) => entry.buyer === state.ledgerBuyerFilter);
+  if (startDate) entries = entries.filter((entry) => (entry.date || entry.time.slice(0, 10)) >= startDate);
+  if (endDate) entries = entries.filter((entry) => (entry.date || entry.time.slice(0, 10)) <= endDate);
+  const total = entries.reduce((sum, entry) => sum + parseLedgerScaled(entry.total_price), 0n);
+  $('ledgerSummary').innerHTML = `
+    <span class="pill">共 ${entries.length} 笔</span>
+    <span class="pill green">合计 ${formatLedgerScaled(total)}</span>`;
+  const el = $('ledgerResult');
+  if (!entries.length) {
+    const who = state.ledgerBuyerFilter ? `“${state.ledgerBuyerFilter}”` : '';
+    el.innerHTML = `<div class="empty">${who}还没有账目。请在上方单独添加账目。</div>`;
+    return;
+  }
+  const rows = entries.map((entry) => `
+    <tr>
+      <td>${esc(entry.time)}</td>
+      <td>${esc(entry.target_name)}</td>
+      <td>${esc(entry.target_model || entry.target_code)}</td>
+      <td>${esc(entry.target_desc || '-')}</td>
+      <td>${esc(entry.qty)} ${esc(entry.unit || '')}</td>
+      <td>${formatLedgerMoney(entry.unit_price)}</td>
+      <td><strong>${formatLedgerMoney(entry.total_price)}</strong></td>
+      <td>${esc(entry.buyer || entry.creater || '-')}</td>
+      <td>${esc(entry.note || '-')}</td>
+      <td><button class="btn small" onclick="openLedgerEdit(${entry.id})">编辑</button></td>
+    </tr>`).join('');
+  el.innerHTML = `<div class="table-wrap"><table class="ledger-table">
+    <thead><tr><th>时间</th><th>名称</th><th>型号</th><th>参数</th><th>数量</th><th>单价</th><th>金额</th><th>购买人</th><th>备注</th><th>操作</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr class="ledger-total-row"><td colspan="6">总额</td><td>${formatLedgerScaled(total)}</td><td colspan="3"></td></tr></tfoot>
+  </table></div>`;
+}
+
+function selectLedgerBuyer(name) {
+  state.ledgerBuyerFilter = name;
+  if ($('ledgerBuyer') && name) $('ledgerBuyer').value = name;
+  renderLedger();
+}
+
+function clearLedgerDates() {
+  $('ledgerStartDate').value = '';
+  $('ledgerEndDate').value = '';
+  renderLedger();
+}
+
+function exportLedger() {
+  const params = new URLSearchParams();
+  if (state.ledgerBuyerFilter) params.set('buyer', state.ledgerBuyerFilter);
+  const start = $('ledgerStartDate').value;
+  const end = $('ledgerEndDate').value;
+  if (start) params.set('start', start);
+  if (end) params.set('end', end);
+  window.location.href = '/box/api/ledger/export/?' + params.toString();
+}
+
+function toggleLedgerBuyerEdit() {
+  state.ledgerBuyerEditMode = !state.ledgerBuyerEditMode;
+  renderLedger();
+}
+
+async function addLedgerBuyer() {
+  const name = prompt('请输入购买人名称');
+  if (!name || !name.trim()) return;
+  try {
+    const data = await api('/box/api/ledger-buyers/', {
+      method: 'POST',
+      body: JSON.stringify({ name: name.trim() }),
+    });
+    state.ledgerBuyerFilter = data.buyer.name;
+    toast('购买人已添加');
+    await loadLedger();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteLedgerBuyer(name) {
+  if (!confirm(`确定删除购买人“${name}”吗？\n删除后顶部不再显示这个购买人，已登记的账目仍会保留。`)) return;
+  try {
+    await api('/box/api/ledger-buyers/', {
+      method: 'DELETE',
+      body: JSON.stringify({ name }),
+    });
+    if (state.ledgerBuyerFilter === name) state.ledgerBuyerFilter = '';
+    toast('购买人已删除');
+    await loadLedger();
+  } catch (e) { toast(e.message, true); }
+}
+
+function fillLedgerEditBuyerSelect(preferred) {
+  const select = $('leBuyer');
+  if (!select) return;
+  const names = ledgerBuyerNames();
+  if (preferred && !names.includes(preferred)) names.push(preferred);
+  select.innerHTML = '<option value="">请选择购买人</option>' +
+    names.map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
+  if (preferred) select.value = preferred;
+}
+
+function updateLedgerEditAmount() {
+  const qty = parseInt($('leQty').value || '0', 10) || 0;
+  const price = parseLedgerScaled($('lePrice').value);
+  $('leAmount').value = formatLedgerScaled(price * BigInt(qty));
+}
+
+function openLedgerEdit(id) {
+  const entry = (state.ledger || []).find((item) => item.id === id);
+  if (!entry) {
+    toast('找不到这条账目', true);
+    return;
+  }
+  state.editingLedgerId = id;
+  fillLedgerEditBuyerSelect(entry.buyer || '');
+  $('leBuyer').value = entry.buyer || '';
+  $('leTime').value = (entry.time || '').replace(' ', 'T');
+  $('leName').value = entry.target_name || '';
+  $('leModel').value = entry.target_model || '';
+  $('leParam').value = entry.target_desc || '';
+  $('leQty').value = entry.qty || 1;
+  $('lePrice').value = Number(entry.unit_price) > 0 ? Number(entry.unit_price) : '';
+  $('leAmount').value = formatLedgerMoney(entry.total_price);
+  $('leNote').value = entry.note || '';
+  openModal('ledgerEditModal');
+}
+
+async function deleteLedgerEntry() {
+  const entry = (state.ledger || []).find((item) => item.id === state.editingLedgerId);
+  if (!entry) return;
+  if (!confirm(`确定删除账目“${entry.target_name}”吗？\n删除后无法恢复。`)) return;
+  try {
+    await api('/box/api/ledger/' + entry.id + '/', { method: 'DELETE' });
+    closeModal('ledgerEditModal');
+    state.editingLedgerId = null;
+    toast('账目已删除');
+    await loadLedger();
+  } catch (e) { toast(e.message, true); }
+}
+
+$('ledgerQty').addEventListener('input', updateLedgerAmount);
+$('ledgerPrice').addEventListener('input', updateLedgerAmount);
+$('ledgerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const buyer = $('ledgerBuyer').value;
+  if (!buyer) {
+    toast('请先选择购买人；没有的话先点上方“添加购买人”。', true);
+    return;
+  }
+  const payload = {
+    buyer,
+    occurred_at: $('ledgerTime').value,
+    name: $('ledgerName').value.trim(),
+    model: $('ledgerModel').value.trim(),
+    param: $('ledgerParam').value.trim(),
+    qty: parseInt($('ledgerQty').value, 10),
+    unit_price: parseFloat($('ledgerPrice').value || '0') || 0,
+    note: $('ledgerNote').value.trim(),
+  };
+  try {
+    await api('/box/api/ledger/', { method: 'POST', body: JSON.stringify(payload) });
+    toast('账目已添加');
+    await loadLedger();
+    resetLedgerForm(buyer);
+  } catch (err) { toast(err.message, true); }
+});
+
+$('ledgerTime').value = localDatetimeValue();
+$('leQty').addEventListener('input', updateLedgerEditAmount);
+$('lePrice').addEventListener('input', updateLedgerEditAmount);
+$('ledgerEditForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.editingLedgerId) return;
+  const buyer = $('leBuyer').value;
+  if (!buyer) {
+    toast('请选择购买人', true);
+    return;
+  }
+  const payload = {
+    buyer,
+    occurred_at: $('leTime').value,
+    name: $('leName').value.trim(),
+    model: $('leModel').value.trim(),
+    param: $('leParam').value.trim(),
+    qty: parseInt($('leQty').value, 10),
+    unit_price: parseFloat($('lePrice').value || '0') || 0,
+    note: $('leNote').value.trim(),
+  };
+  try {
+    await api('/box/api/ledger/' + state.editingLedgerId + '/', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    closeModal('ledgerEditModal');
+    state.editingLedgerId = null;
+    toast('账目已修改');
+    await loadLedger();
+  } catch (err) { toast(err.message, true); }
+});
+
+async function loadAccounts() {
+  try {
+    const data = await api('/box/api/accounts/');
+    state.accounts = data.accounts || [];
+    renderAccounts();
+  } catch (e) { toast(e.message, true); }
+}
+
+function renderAccounts() {
+  const el = $('accountList');
+  if (!state.accounts.length) {
+    el.innerHTML = '<div class="empty">还没有人员账号。在上方输入账号名称即可创建。</div>';
+    return;
+  }
+  el.innerHTML = `<div class="account-grid">${state.accounts.map((account) => `
+    <div class="account-card">
+      <div class="account-head">
+        <div><strong>${esc(account.name)}</strong> <span class="pill ${account.bound ? 'green' : ''}">${account.bound ? `已绑定 ${account.device_count} 台设备` : '未绑定'}</span>${account.bound_at ? ` <span class="muted">最近 ${esc(account.bound_at)}</span>` : ''}</div>
+        <button class="btn small" onclick="resetAccount('${esc(account.name)}')">重置绑定码</button>
+        <button class="btn small danger" onclick="deleteAccount('${esc(account.name)}')">删除</button>
+      </div>
+      ${account.devices && account.devices.length ? `<div class="account-device-list">${account.devices.map((device) => `<span class="pill" title="${esc(device.device_id)}">${esc(device.label)} · ${esc(device.bound_at)}</span>`).join('')}</div>` : ''}
+      <div class="account-link">
+        <code>${esc(account.bind_link)}</code>
+        <button class="btn small" onclick="copyAccountLink('${esc(account.name)}')">复制链接</button>
+      </div>
+      <img class="account-qr" src="${esc(account.qr_url)}&t=${encodeURIComponent(account.token)}" alt="绑定二维码">
+      <div class="muted">手机扫码或打开绑定链接后自动登录并绑定；相同账号支持在多台设备上使用。</div>
+    </div>`).join('')}</div>`;
+}
+
+function copyAccountLink(name) {
+  const account = state.accounts.find((item) => item.name === name);
+  if (!account) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(account.bind_link).then(() => toast('绑定链接已复制')).catch(() => prompt('复制绑定链接：', account.bind_link));
+  } else {
+    prompt('复制绑定链接：', account.bind_link);
+  }
+}
+
+async function resetAccount(name) {
+  if (!confirm(`确定重置账号 ${name} 的绑定吗？\n所有已绑定设备都会被解绑，旧二维码和链接会失效。`)) return;
+  try {
+    await api('/box/api/accounts/reset/', { method: 'POST', body: JSON.stringify({ name }) });
+    toast('绑定码已重置');
+    await loadAccounts();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteAccount(name) {
+  if (!confirm(`确定删除账号 ${name} 吗？\n账号会立即失效；已有操作记录会保留。`)) return;
+  try {
+    await api('/box/api/accounts/delete/', { method: 'POST', body: JSON.stringify({ name }) });
+    toast('账号已删除');
+    await loadAccounts();
+  } catch (e) { toast(e.message, true); }
+}
+
+$('accountCreateForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('newAccountName').value.trim();
+  if (!name) return;
+  try {
+    await api('/box/api/accounts/', { method: 'POST', body: JSON.stringify({ name }) });
+    $('newAccountName').value = '';
+    toast('账号已创建');
+    await loadAccounts();
+  } catch (err) { toast(err.message, true); }
+});
+
+async function openOperationLogs() {
+  try {
+    const data = await api('/box/api/logs/');
+    const rows = (data.logs || []).map((log) => `
+      <tr><td>${esc(log.time)}</td><td>${esc(log.user || '-')}</td><td>${esc(log.action)}</td><td>${esc(log.target || '-')}</td><td>${esc(log.detail || '无')}</td></tr>`).join('');
+    $('operationLogBody').innerHTML = rows
+      ? `<div class="table-wrap"><table><thead><tr><th>时间</th><th>用户</th><th>操作</th><th>对象</th><th>说明</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : '<div class="empty">还没有操作日志。</div>';
+    openModal('operationLogModal');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function openBoxLocationDetail(locationName) {
+  try {
+    const data = await api('/box/api/box-locations/records/?location=' + encodeURIComponent(locationName));
+    const rows = (data.records || []).map((record) => `
+      <tr><td>${esc(record.time)}</td><td>${esc(record.creater || '-')}</td><td>${esc(record.action_label)}</td><td>${esc(record.bin_name)}</td><td>${esc(record.note || '无')}</td></tr>`).join('');
+    $('boxLocationDetailTitle').textContent = '库位 ' + data.location;
+    $('boxLocationDetailBody').innerHTML = `
+      <div class="actions" style="margin-bottom:12px">
+        <button class="btn primary" onclick="printLocationOnPc('${esc(data.location)}')">打印库位码</button>
+        <button class="btn" onclick="openBoxLocationRename('${esc(data.location)}')">编辑库位名称</button>
+        <button class="btn danger" onclick="deleteBoxLocation('${esc(data.location)}')">删除库位</button>
+      </div>
+      <h4 class="section-title">使用记录</h4>
+      ${rows ? `<div class="table-wrap"><table><thead><tr><th>时间</th><th>用户</th><th>操作</th><th>盒子</th><th>备注</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">这个库位还没有盒子操作记录。</div>'}
+      <div class="muted" style="margin-top:8px">只记录盒子的入库、删除、移入、移出。</div>
+    `;
+    openModal('boxLocationDetailModal');
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteBoxLocation(locationName) {
+  if (!confirm(`确定删除库位“${locationName}”吗？`)) return;
+  try {
+    await api('/box/api/box-locations/delete/', { method: 'POST', body: JSON.stringify({ name: locationName }) });
+    toast('库位已删除');
+    closeModal('boxLocationDetailModal');
+    await refreshBoxes();
+  } catch (e) { toast(e.message, true); }
+}
+
+function openBoxLocationRename(locationName) {
+  state.editingBoxLocationName = locationName;
+  $('editBoxLocationName').value = locationName;
+  openModal('boxLocationEditModal');
+  setTimeout(() => $('editBoxLocationName').focus(), 50);
+}
+
+$('boxLocationEditForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const oldName = state.editingBoxLocationName;
+  const newName = $('editBoxLocationName').value.trim();
+  if (!oldName || !newName) return;
+  try {
+    await api('/box/api/box-locations/rename/', { method: 'POST', body: JSON.stringify({ old_name: oldName, new_name: newName }) });
+    closeModal('boxLocationEditModal');
+    toast('库位名称已修改');
+    await refreshBoxes();
+    openBoxLocationDetail(newName);
+  } catch (err) { toast(err.message, true); }
+});
+
+function openNewBoxLocation() {
+  $('newBoxLocationName').value = '';
+  openModal('boxLocationModal');
+  setTimeout(() => $('newBoxLocationName').focus(), 50);
+}
+
+$('boxLocationForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('newBoxLocationName').value.trim();
+  if (!name) return;
+  try {
+    await api('/box/api/box-locations/', { method: 'POST', body: JSON.stringify({ name }) });
+    closeModal('boxLocationModal');
+    toast('库位已创建');
+    await refreshBoxes();
+  } catch (err) { toast(err.message, true); }
+});
+
+function openNewBox(locationName = '') {
+  $('boxCode').value = nextBoxCode();
+  $('boxLocation').value = locationName;
+  $('boxNote').value = '';
+  openModal('boxModal');
+  setTimeout(() => {
+    $('boxCode').focus();
+    $('boxCode').select();
+  }, 50);
+}
+
+function nextBoxCode() {
+  const codes = state.boxes
+    .map((b) => b.bin_name)
+    .filter((c) => /^\d+$/.test(c));
+  if (!codes.length) return '41300001';
+  const max = Math.max(...codes.map((c) => parseInt(c, 10)));
+  const width = Math.max(...codes.map((c) => c.length));
+  return String(max + 1).padStart(width, '0');
+}
+
+$('boxCode').addEventListener('input', () => saveLastBoxCode($('boxCode').value.trim()));
+
+async function openDeletedBoxes() {
+  try {
+    const data = await api('/box/api/deleted-boxes/');
+    if (!data.boxes.length) {
+      $('deletedBoxesBody').innerHTML = '<div class="empty">没有可恢复的删除记录。删除后的盒子会在这里保留 30 天。</div>';
+    } else {
+      const rows = data.boxes.map((b) => `
+        <tr>
+          <td><strong>${esc(b.bin_name)}</strong></td>
+          <td>${esc(b.location || '-')}</td>
+          <td>${esc(b.deleted_at)}</td>
+          <td>${esc(b.remaining_days)} 天</td>
+          <td>${esc(b.item_count)} 种 / ${esc(b.total_qty)} 个</td>
+          <td><button class="btn small primary" onclick="restoreBox('${esc(b.bin_name)}')">恢复</button></td>
+        </tr>`).join('');
+      $('deletedBoxesBody').innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>盒子编号</th><th>位置</th><th>删除时间</th><th>剩余</th><th>盒内库存</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`;
+    }
+    openModal('deletedBoxesModal');
+  } catch (err) { toast(err.message, true); }
+}
+
+async function restoreBox(code) {
+  if (!confirm(`确定恢复盒子 ${code} 吗？`)) return;
+  try {
+    await api('/box/api/boxes/' + encodeURIComponent(code) + '/restore/', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    toast('盒子已恢复');
+    await refreshBoxes();
+    await openDeletedBoxes();
+  } catch (err) { toast(err.message, true); }
+}
+
+$('newBoxForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('boxCode').value.trim();
+  const location = $('boxLocation').value.trim();
+  try {
+    await api('/box/api/boxes/create/', {
+      method: 'POST',
+      body: JSON.stringify({ bin_name: code, location: location, note: $('boxNote').value }),
+    });
+    closeModal('boxModal');
+    saveLastBoxCode(code);
+    toast('已入库盒子 ' + code + (location ? '（' + location + '）' : ''));
+    await refreshBoxes();
+  } catch (err) { toast(err.message, true); }
+});
+
+function openBoxEdit() {
+  const box = state.currentBox;
+  if (!box) return;
+  $('editBoxCode').value = box.bin_name;
+  $('editBoxLocation').value = box.location || '';
+  $('editBoxNote').value = box.note || '';
+  openModal('boxEditModal');
+}
+
+$('boxEditForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.currentBox) return;
+  try {
+    await api('/box/api/boxes/' + encodeURIComponent(state.currentBox.bin_name) + '/update/', {
+      method: 'POST',
+      body: JSON.stringify({
+        location: $('editBoxLocation').value,
+        note: $('editBoxNote').value,
+      }),
+    });
+    closeModal('boxEditModal');
+    toast('盒子信息已保存');
+    await refreshBoxes();
+    openBox(state.currentBox.bin_name);
+  } catch (err) { toast(err.message, true); }
+});
+
+async function deleteBox() {
+  const box = state.currentBox;
+  if (!box) return;
+  const detail = box.item_count
+    ? `盒内还有 ${box.item_count} 种元件、共 ${box.total_qty} 个。`
+    : '这个盒子里目前没有元件。';
+  if (!confirm(`确定删除盒子 ${box.bin_name} 吗？\n${detail}\n盒子会移到删除记录，30 天内可以恢复。`)) return;
+  try {
+    await api('/box/api/boxes/' + encodeURIComponent(box.bin_name) + '/delete/', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    closeModal('detailModal');
+    toast('盒子已移到删除记录，30 天内可恢复');
+    await refreshBoxes();
+  } catch (err) { toast(err.message, true); }
+}
+
+function focusBoxGoods(goodsCode) {
+  if (!goodsCode) return;
+  setTimeout(() => {
+    const matches = [...document.querySelectorAll('#detailBody [data-goods-code]')]
+      .filter((el) => el.dataset.goodsCode === goodsCode);
+    if (!matches.length) return;
+    matches.forEach((el) => el.classList.add('focus-hit'));
+    const visible = matches.find((el) => el.offsetParent !== null) || matches[0];
+    visible.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => matches.forEach((el) => el.classList.remove('focus-hit')), 3500);
+  }, 80);
+}
+
+async function openBox(code, focusGoodsCode = null, mode = 'history') {
+  try {
+    const data = await api('/box/api/boxes/' + encodeURIComponent(code) + '/');
+    state.currentBoxCode = code;
+    state.boxModalMode = mode;
+    renderBoxDetail(data.box, mode);
+    focusBoxGoods(focusGoodsCode);
+    openModal('detailModal');
+  } catch (e) { toast(e.message, true); }
+}
+
+function renderBoxDetail(box, mode = 'history') {
+  state.currentBox = box;
+  state.readOnly = false;
+  $('detailTitle').textContent = '盒子 ' + box.bin_name;
+  const contents = box.contents || [];
+  const componentRows = contents.length ? contents.map((c, index) => `
+    <tr data-goods-code="${esc(c.goods_code)}">
+      <td>${String(index + 1).padStart(2, '0')}</td>
+      <td><strong>${esc(c.goods_code)}</strong></td>
+      <td>${esc(c.note || '无')}</td>
+      <td><span class="pill">${esc(c.qty)} ${esc(c.unit || '')}</span>${c.low ? ' <span class="pill red">低库存</span>' : ''}</td>
+      <td><button class="btn small primary" onclick="openUse('${esc(c.goods_code)}','${esc(c.goods_desc)}','${esc(box.bin_name)}',${c.qty},'${esc(c.name || c.category || '')}')">取用</button>
+      <button class="btn small" onclick="openMove('${esc(c.goods_code)}','${esc(c.goods_desc)}','${esc(box.bin_name)}',${c.qty})">移动所有</button>
+      <button class="btn small" onclick="openGoodsEdit('${esc(c.goods_code)}')">详细</button></td>
+    </tr>`).join('') : '<tr><td colspan="5" class="muted">这个盒子里还没有元件。</td></tr>';
+  const history = [
+    ...(box.purchases || []).map((p) => ({
+      sort: p.create_time || p.purchase_date || '',
+      time: p.create_time || p.purchase_date || '',
+      user: p.creater || '',
+      action: '入库',
+      goods_code: p.goods_code || '',
+      goods_desc: p.goods_desc || '',
+      qty: p.qty,
+      note: p.note || '',
+    })),
+    ...(box.usages || []).map((u) => ({
+      sort: u.create_time || '',
+      time: u.create_time || '',
+      user: u.creater || '',
+      action: u.action_label || '取用',
+      goods_code: u.goods_code || '',
+      goods_desc: u.goods_desc || '',
+      qty: u.qty,
+      note: u.note || '',
+    })),
+  ].sort((a, b) => String(b.sort || '').localeCompare(String(a.sort || '')));
+  const historyRows = history.map((h) => `
+    <tr><td>${esc(h.time)}</td><td>${esc(h.user || '-')}</td><td>${esc(h.action)}</td><td>${esc(h.goods_code)}</td><td>${esc(h.goods_desc)}</td><td>${esc(h.qty)}</td><td>${esc(h.note || '无')}</td></tr>`).join('');
+  const top = `
+    <div class="box-detail-top">
+      <div class="box-detail-meta">
+        <h2>${esc(box.bin_name)}</h2>
+        <div class="muted">摆放位置：${esc(box.location || '未填写位置')}</div>
+        <div style="margin-top:10px"><span class="pill">${box.item_count} 种元件</span> <span class="pill green">${box.total_qty} 个/件</span>${box.low_count ? ` <span class="pill red">低库存 ${box.low_count} 种</span>` : ''}</div>
+        ${box.note ? `<p class="muted">${esc(box.note)}</p>` : ''}
+        <div style="margin-top:10px"><button class="btn small" onclick="openBoxEdit()">编辑盒子</button>
+        <button class="btn small danger" onclick="deleteBox()">删除盒子</button></div>
+      </div>
+      <div class="qr-box">
+        <img src="/box/api/qr/${encodeURIComponent(box.bin_name)}.svg" alt="盒子二维码">
+        <button class="btn primary small" style="width:100%;margin-top:8px" onclick="printBoxOnPc('${esc(box.bin_name)}')">发送到打印机</button>
+        <div style="margin-top:5px">30×40mm（横向） · 编号+二维码</div>
+      </div>
+    </div>`;
+  if (mode === 'components') {
+    const cards = contents.length ? contents.map((c, index) => `
+      <div class="content-card" data-goods-code="${esc(c.goods_code)}">
+        <div class="card-no">${String(index + 1).padStart(2, '0')}</div>
+        <div class="card-row">
+          <strong>${esc(c.goods_code)}</strong>
+          <div class="card-qty"><span class="pill">${esc(c.qty)} ${esc(c.unit || '')}</span>${c.low ? ' <span class="pill red">低库存</span>' : ''}</div>
+        </div>
+        <div class="card-row">
+          <span class="card-param">${esc(c.note || '无')}</span>
+          <div class="card-actions">
+            <button class="btn small primary" onclick="openUse('${esc(c.goods_code)}','${esc(c.goods_desc)}','${esc(box.bin_name)}',${c.qty},'${esc(c.name || c.category || '')}')">取用</button>
+            <button class="btn small" onclick="openMove('${esc(c.goods_code)}','${esc(c.goods_desc)}','${esc(box.bin_name)}',${c.qty})">移动所有</button>
+            <button class="btn small" onclick="openGoodsEdit('${esc(c.goods_code)}')">详细</button>
+          </div>
+        </div>
+      </div>`).join('') : '<div class="empty">这个盒子里还没有元件。</div>';
+    $('detailBody').innerHTML = `${top}
+      <h4 class="section-title">盒内元件</h4>
+      <div class="table-wrap desktop-contents"><table>
+        <thead><tr><th>序号</th><th>型号</th><th>备注</th><th>数量</th><th>操作</th></tr></thead>
+        <tbody>${componentRows}</tbody>
+      </table></div>
+      <div class="mobile-only">${cards}</div>`;
+    return;
+  }
+  $('detailBody').innerHTML = `${top}
+    <h4 class="section-title">使用记录</h4>
+    ${historyRows ? `<div class="table-wrap"><table><thead><tr><th>时间</th><th>用户</th><th>操作</th><th>元件</th><th>参数</th><th>数量</th><th>备注</th></tr></thead><tbody>${historyRows}</tbody></table></div>` : '<div class="empty">这个盒子还没有入库、使用或移动记录。</div>'}`;
+}
+
+function renderPublicBoxDetail(box) {
+  state.currentBox = box;
+  state.readOnly = true;
+  $('detailTitle').textContent = '盒子 ' + box.bin_name;
+  const contents = box.contents || [];
+  const rows = contents.length ? contents.map((c, index) => `
+    <tr data-goods-code="${esc(c.goods_code)}">
+      <td>${String(index + 1).padStart(2, '0')}</td>
+      <td><strong>${esc(c.goods_code)}</strong></td>
+      <td>${esc(c.note || '无')}</td>
+      <td><span class="pill">${esc(c.qty)} ${esc(c.unit || '')}</span>${c.low ? ' <span class="pill red">低库存</span>' : ''}</td>
+    </tr>`).join('') : '<tr><td colspan="4" class="muted">这个盒子里还没有元件。</td></tr>';
+  $('detailBody').innerHTML = `
+    <div class="box-detail-top">
+      <div class="box-detail-meta">
+        <h2>${esc(box.bin_name)}</h2>
+        <div class="muted">摆放位置：${esc(box.location || '未填写位置')}</div>
+        <div style="margin-top:10px"><span class="pill">${box.item_count} 种元件</span> <span class="pill green">${box.total_qty} 个/件</span>${box.low_count ? ` <span class="pill red">低库存 ${box.low_count} 种</span>` : ''}</div>
+        <div class="muted" style="margin-top:6px">创建日期：${esc(box.create_date || '-')}</div>
+        ${box.note ? `<p class="muted">${esc(box.note)}</p>` : ''}
+        <div style="margin-top:10px"><span class="pill">游客</span></div>
+        <div class="muted" style="margin-top:6px">当前仅可查看这些元件。</div>
+      </div>
+    </div>
+    <h4 class="section-title">盒内元件</h4>
+    <div class="table-wrap desktop-contents"><table>
+      <thead><tr><th>序号</th><th>型号</th><th>备注</th><th>数量</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <div class="mobile-only">
+      ${contents.length ? contents.map((c, index) => `
+        <div class="content-card" data-goods-code="${esc(c.goods_code)}">
+          <div class="card-no">${String(index + 1).padStart(2, '0')}</div>
+          <div class="card-row">
+            <strong>${esc(c.goods_code)}</strong>
+            <div class="card-qty"><span class="pill">${esc(c.qty)} ${esc(c.unit || '')}</span>${c.low ? ' <span class="pill red">低库存</span>' : ''}</div>
+          </div>
+          <div class="card-row">
+            <span class="card-param">${esc(c.note || '无')}</span>
+          </div>
+        </div>`).join('') : '<div class="empty">这个盒子里还没有元件。</div>'}
+    </div>
+  `;
+  openModal('detailModal');
+}
+
+function renderLocationView(data) {
+  state.locationViewName = data.location;
+  const hierarchy = buildBoxHierarchy(data.boxes || []);
+  const equipment = data.equipment || [];
+  $('locationViewTitle').textContent = '库位 ' + data.location;
+  const table = hierarchyTableHtml(hierarchy, {
+    showLocation: false,
+    showQr: false,
+    boxClickable: false,
+    showActions: state.authenticated,
+    showBoxActions: false,
+  });
+  const equipmentHtml = equipment.length ? `<div class="location-equipment-list">
+    ${equipment.map((x) => `
+      <div class="location-equipment-card">
+        ${x.image_url ? `<img class="location-equipment-photo" src="${esc(x.image_url)}" alt="${esc(x.name)}">` : ''}
+        <div class="location-equipment-info">
+          <div class="location-equipment-name"><strong>${esc(x.name)}</strong><span class="pill ${statusClass(x.status)}">${esc(x.status_label || '在位')}</span></div>
+          <div class="muted">型号：${esc(x.model || '-')} · 编号：${esc(x.code)}</div>
+          <div class="muted">入库日期：${esc(x.purchase_date || '-')}</div>
+          ${x.note ? `<div class="muted">备注：${esc(x.note)}</div>` : ''}
+        </div>
+      </div>`).join('')}
+  </div>` : '<div class="empty">这个库位下面还没有设备。</div>';
+  $('locationViewBody').innerHTML = `
+    <div class="muted" style="margin-bottom:10px">${state.authenticated ? '可直接在下方操作元件；' : '游客：当前仅可查看；'}这个库位下面的盒子和设备。</div>
+    <h4 class="section-title">设备 <span class="hier-count">${equipment.length} 台</span></h4>
+    ${equipmentHtml}
+    <h4 class="section-title">盒子</h4>
+    ${table || `<div class="empty">${(data.boxes || []).length ? '这个库位下面的盒子还没有元件。' : '这个库位还没有盒子。'}</div>`}
+  `;
+  openModal('locationViewModal');
+}
+
+async function refreshOpenLocationView() {
+  if (state.locationViewName && $('locationViewModal')?.classList.contains('open')) {
+    await openLocationView(state.locationViewName);
+  }
+}
+
+async function openLocationView(locationName) {
+  try {
+    const response = await fetch('/box/api/public/locations/?location=' + encodeURIComponent(locationName));
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.ok === false) throw new Error(data.error || '库位不存在');
+    renderLocationView(data);
+  } catch (e) { toast(e.message, true); }
+}
+
+function openUseFromHierarchy(goodsCode, goodsName, goodsParam, binName, maxQty) {
+  state.currentBoxCode = null;
+  openUse(goodsCode, goodsParam, binName, maxQty, goodsName);
+}
+
+function openMoveFromHierarchy(goodsCode, goodsDesc, binName, maxQty) {
+  state.currentBoxCode = null;
+  openMove(goodsCode, goodsDesc, binName, maxQty);
+}
+
+async function openGoodsEditFromHierarchy(binName, goodsCode) {
+  try {
+    const data = await api('/box/api/boxes/' + encodeURIComponent(binName) + '/');
+    state.currentBox = data.box;
+    state.currentBoxCode = null;
+    state.readOnly = false;
+    openGoodsEdit(goodsCode);
+  } catch (e) { toast(e.message, true); }
+}
+
+function openMove(goodsCode, goodsDesc, fromBin, maxQty) {
+  state.move = { goodsCode, fromBin, maxQty };
+  $('moveGoodsText').value = goodsCode + ' / ' + goodsDesc;
+  $('moveFromText').value = fromBin;
+  const sel = $('moveTarget');
+  sel.innerHTML = state.boxes.filter((b) => b.bin_name !== fromBin).map((b) => `<option value="${esc(b.bin_name)}">${b.location ? esc(b.location) + ' · ' : ''}${esc(b.bin_name)}</option>`).join('');
+  $('moveAllText').value = '全部 ' + maxQty + ' 个';
+  openModal('moveModal');
+}
+
+$('moveForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/box/api/move/', {
+      method: 'POST',
+      body: JSON.stringify({ goods_code: state.move.goodsCode, from_bin: state.move.fromBin, to_bin: $('moveTarget').value, qty: state.move.maxQty }),
+    });
+    closeModal('moveModal');
+    toast('该元件的全部数量已移动');
+    await refreshBoxes();
+    if (state.currentBoxCode) openBox(state.currentBoxCode);
+    await refreshOpenLocationView();
+  } catch (err) { toast(err.message, true); }
+});
+
+function openGoodsEdit(goodsCode) {
+  const contents = (state.currentBox && state.currentBox.contents) || [];
+  const item = contents.find((x) => x.goods_code === goodsCode);
+  if (!item) { toast('找不到这个元件', true); return; }
+  state.editingGoodsCode = goodsCode;
+  $('editGoodsCode').value = item.goods_code || '';
+  $('editGoodsDesc').value = item.goods_desc || '';
+  $('editGoodsName').value = item.name || item.category || '';
+  $('editGoodsNote').value = item.note || '';
+  openModal('goodsEditModal');
+}
+
+$('goodsEditForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!state.editingGoodsCode) return;
+  try {
+    await api('/box/api/goods/update/', {
+      method: 'POST',
+      body: JSON.stringify({
+        old_code: state.editingGoodsCode,
+        new_code: $('editGoodsCode').value.trim(),
+        name: $('editGoodsName').value.trim(),
+        goods_desc: $('editGoodsDesc').value.trim(),
+        note: $('editGoodsNote').value,
+      }),
+    });
+    closeModal('goodsEditModal');
+    toast('元件已更新');
+    await refreshBoxes();
+    if (state.currentBoxCode) openBox(state.currentBoxCode);
+    await refreshOpenLocationView();
+  } catch (err) { toast(err.message, true); }
+});
+
+function syncUseQtyButtons() {
+  const input = $('useQty');
+  const value = parseInt(input.value, 10) || 1;
+  const max = parseInt(input.max, 10) || 0;
+  $('useDec').disabled = value <= 1;
+  $('useInc').disabled = max > 0 && value >= max;
+}
+
+function stepUse(delta) {
+  const input = $('useQty');
+  const max = parseInt(input.max, 10) || 0;
+  let value = parseInt(input.value, 10) || 1;
+  value += delta;
+  value = Math.max(1, value);
+  if (max > 0) value = Math.min(max, value);
+  input.value = value;
+  syncUseQtyButtons();
+}
+
+function openUse(goodsCode, goodsDesc, fromBin, maxQty, goodsName = '') {
+  state.use = { goodsCode, fromBin };
+  $('useGoodsText').value = goodsCode;
+  $('useGoodsName').value = goodsName || '';
+  $('useGoodsParam').value = goodsDesc || '';
+  $('useBinText').value = fromBin;
+  $('useQty').value = 1;
+  $('useQty').max = maxQty;
+  $('useNote').value = '';
+  syncUseQtyButtons();
+  openModal('useModal');
+}
+
+$('useQty').addEventListener('input', syncUseQtyButtons);
+
+$('useForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/box/api/consume/', {
+      method: 'POST',
+      body: JSON.stringify({ goods_code: state.use.goodsCode, bin_name: state.use.fromBin, qty: parseInt($('useQty').value, 10), note: $('useNote').value.trim() }),
+    });
+    closeModal('useModal');
+    toast('已取用 ' + $('useQty').value + ' 个');
+    await refreshBoxes();
+    if (state.currentBoxCode) openBox(state.currentBoxCode);
+    await refreshOpenLocationView();
+  } catch (err) { toast(err.message, true); }
+});
+
+async function printBoxOnPc(code) {
+  try {
+    const data = await api('/box/api/print/', { method: 'POST', body: JSON.stringify({ bin_name: code }) });
+    toast(data.message || '已发送到打印机');
+  } catch (err) { toast(err.message, true); }
+}
+
+async function printLocationOnPc(locationName) {
+  try {
+    const data = await api('/box/api/print-location/', { method: 'POST', body: JSON.stringify({ location: locationName }) });
+    toast(data.message || '库位二维码已发送到打印机');
+  } catch (err) { toast(err.message, true); }
+}
+
+function fillBoxSelects() {
+  const options = state.boxes.map((b) => `<option value="${esc(b.bin_name)}">${b.location ? esc(b.location) + ' · ' : ''}${esc(b.bin_name)}</option>`).join('');
+  if ($('pBox')) $('pBox').innerHTML = options || '<option value="">没有可用盒子</option>';
+  if ($('moveTarget')) {
+    // handled when opening move
+  }
+  if ($('eLocation')) {
+    const current = $('eLocation').value;
+    $('eLocation').innerHTML = '<option value="">未填写库位</option>' +
+      state.locations.map((l) => `<option value="${esc(l.code)}">${esc(l.name || l.code)}</option>`).join('');
+    if (state.locations.some((l) => l.code === current)) $('eLocation').value = current;
+  }
+}
+
+let goodsTimer = null;
+$('pCode').addEventListener('input', () => {
+  clearTimeout(goodsTimer);
+  const q = $('pCode').value.trim();
+  goodsTimer = setTimeout(async () => {
+    if (!q) { $('goodsList').innerHTML = ''; return; }
+    try {
+      const data = await api('/box/api/goods/?q=' + encodeURIComponent(q));
+      state.goods = data.goods;
+      $('goodsList').innerHTML = data.goods.map((g) => `<option value="${esc(g.goods_code)}">${esc(g.goods_desc)}</option>`).join('');
+      const exact = data.goods.find((g) => g.goods_code === q);
+      if (exact && !$('pDesc').value) fillGoods(exact);
+    } catch (e) { /* ignore suggestion errors */ }
+  }, 250);
+});
+
+$('pCode').addEventListener('change', () => {
+  const exact = state.goods.find((g) => g.goods_code === $('pCode').value.trim());
+  if (exact) fillGoods(exact);
+});
+
+function fillGoods(g) {
+  $('pName').value = g.name || g.category || '';
+  const parts = splitParameterValue(g.goods_desc || '');
+  $('pDesc').value = parts.value;
+  if ($('pUnit')) $('pUnit').value = parts.unit;
+  if ($('pPrice')) $('pPrice').value = Number(g.price) > 0 ? g.price : '';
+}
+
+function openPurchaseModal() {
+  const form = $('purchaseForm');
+  const body = $('purchaseModalBody');
+  if (form && body && form.parentElement !== body) body.appendChild(form);
+  openModal('purchaseModal');
+}
+
+function startBoxPurchase(binName) {
+  resetPurchase();
+  if ($('pBox')) $('pBox').value = binName;
+  openPurchaseModal();
+  if ($('pCode')) $('pCode').focus();
+}
+
+function startLocationBoxInbound(locationName) {
+  openNewBox(locationName);
+}
+
+function resetPurchase() {
+  $('purchaseForm').reset();
+  fillBoxSelects();
+}
+
+$('purchaseForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    bin_name: $('pBox').value,
+    goods_code: $('pCode').value.trim(),
+    name: $('pName').value.trim(),
+    goods_desc: purchaseParameterText(),
+    qty: parseInt($('pQty').value, 10),
+    unit_price: parseFloat($('pPrice').value || '0') || 0,
+    note: $('pNote').value.trim(),
+  };
+  try {
+    const data = await api('/box/api/purchase/', { method: 'POST', body: JSON.stringify(payload) });
+    const targetBox = (state.boxes || []).find((b) => b.bin_name === payload.bin_name);
+    const boxLabel = targetBox && targetBox.location ? targetBox.location + ' · ' + payload.bin_name : payload.bin_name;
+    closeModal('purchaseModal');
+    toast('已入库到盒子 ' + boxLabel);
+    await refreshBoxes();
+    resetPurchase();
+  } catch (err) { toast(err.message, true); }
+});
+
+async function loadLocations() {
+  try {
+    const data = await api('/box/api/equipment-locations/');
+    state.locations = data.locations;
+    fillBoxSelects();
+    renderEquipment();
+  } catch (e) { /* handled by boot */ }
+}
+
+async function loadEquipment() {
+  try {
+    const q = ($('equipmentSearch')?.value || '').trim();
+    const data = await api('/box/api/equipment/' + (q ? '?q=' + encodeURIComponent(q) : ''));
+    state.equipment = data.equipment;
+    renderEquipment();
+    fillBoxSelects();
+  } catch (e) { toast(e.message, true); }
+}
+$('equipmentSearch')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadEquipment(); });
+
+async function loadUnits() {
+  try {
+    const data = await api('/box/api/units/');
+    state.units = data.units || [];
+    renderUnits();
+    fillPurchaseUnitSelect();
+  } catch (e) { toast(e.message, true); }
+}
+
+function fillPurchaseUnitSelect() {
+  const select = $('pUnit');
+  if (!select) return;
+  const current = select.value;
+  const groups = [];
+  const groupMap = new Map();
+  (state.units || []).forEach((item) => {
+    const category = item.category || '其他';
+    let group = groupMap.get(category);
+    if (!group) {
+      group = { category, units: [] };
+      groupMap.set(category, group);
+      groups.push(group);
+    }
+    group.units.push(item.unit);
+  });
+  select.innerHTML = '<option value="">单位</option>' + groups.map((group) => `
+    <optgroup label="${esc(group.category)}">
+      ${group.units.map((unit) => `<option value="${esc(unit)}">${esc(unit)}</option>`).join('')}
+    </optgroup>`).join('');
+  if ([...select.options].some((option) => option.value === current)) select.value = current;
+}
+
+function splitParameterValue(value) {
+  const text = String(value || '').trim();
+  if (!text) return { value: '', unit: '' };
+  const units = (state.units || []).map((item) => item.unit).filter(Boolean).sort((a, b) => b.length - a.length);
+  for (const unit of units) {
+    if (text.endsWith(unit)) return { value: text.slice(0, -unit.length).trim(), unit };
+  }
+  return { value: text, unit: '' };
+}
+
+function purchaseParameterText() {
+  const value = $('pDesc').value.trim();
+  const unit = $('pUnit').value;
+  if (!value) return unit || '';
+  if (!unit || value.endsWith(unit)) return value;
+  return value + unit;
+}
+
+function renderUnits() {
+  const el = $('unitResult');
+  if (!state.units.length) {
+    el.innerHTML = '<div class="empty">还没有单位。可以在上面备案新单位。</div>';
+    return;
+  }
+  const groups = [];
+  const groupMap = new Map();
+  state.units.forEach((item) => {
+    const category = item.category || '其他';
+    let group = groupMap.get(category);
+    if (!group) {
+      group = { category, items: [] };
+      groupMap.set(category, group);
+      groups.push(group);
+    }
+    group.items.push(item);
+  });
+  el.innerHTML = `<div class="unit-library">
+    ${groups.map((group) => `
+      <h4 class="section-title">${esc(group.category)} <span class="hier-count">${group.items.length} 个</span></h4>
+      <div class="unit-grid">
+        ${group.items.map((item) => `
+          <div class="unit-card">
+            <div class="unit-card-head"><strong class="unit-card-unit">${esc(item.unit)}</strong></div>
+            <div class="unit-alias-title">别名（搜索这些词也会匹配 ${esc(item.unit)}）</div>
+            <textarea id="unitAliases${item.id}" class="input" placeholder="例如：千欧, km">${esc(item.aliases || '')}</textarea>
+            <div class="unit-card-actions">
+              <button class="btn small primary" onclick="saveUnitAliases(${item.id})">保存备案</button>
+              <button class="btn small danger" onclick="deleteUnit(${item.id})">删除</button>
+            </div>
+          </div>`).join('')}
+      </div>`).join('')}
+  </div>`;
+}
+
+async function saveUnitAliases(id) {
+  const input = document.getElementById('unitAliases' + id);
+  if (!input) return;
+  try {
+    await api('/box/api/units/' + id + '/', {
+      method: 'PUT',
+      body: JSON.stringify({ aliases: input.value }),
+    });
+    toast('单位别名已备案');
+    await loadUnits();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function deleteUnit(id) {
+  const item = (state.units || []).find((unit) => unit.id === id);
+  if (!confirm(`确定删除单位“${item ? item.unit : ''}”吗？`)) return;
+  try {
+    await api('/box/api/units/' + id + '/', { method: 'DELETE' });
+    toast('单位已删除');
+    await loadUnits();
+  } catch (e) { toast(e.message, true); }
+}
+
+$('unitCreateForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    category: $('unitCategory').value.trim(),
+    unit: $('unitCanonical').value.trim(),
+    aliases: $('unitAliases').value,
+  };
+  try {
+    await api('/box/api/units/', { method: 'POST', body: JSON.stringify(payload) });
+    toast('单位已备案');
+    $('unitCreateForm').reset();
+    await loadUnits();
+  } catch (e) { toast(e.message, true); }
+});
+
+function statusClass(s) {
+  return { in_use: 'green', idle: 'amber', lent: 'amber', repair: 'red', scrapped: 'red' }[s] || 'amber';
+}
+
+function renderEquipment() {
+  const el = $('equipmentResult');
+  const q = ($('equipmentSearch')?.value || '').trim();
+  const groups = [];
+  const byCode = new Map();
+  (state.locations || []).forEach((loc) => {
+    const group = { location: loc, label: loc.name || loc.code, items: [] };
+    groups.push(group);
+    byCode.set(loc.code, group);
+  });
+  const unknown = new Map();
+  let unassigned = null;
+  (state.equipment || []).forEach((item) => {
+    const code = String(item.location_code || '').trim();
+    let group;
+    if (!code) {
+      if (!unassigned) {
+        unassigned = { location: null, label: '未填写库位', items: [] };
+        groups.push(unassigned);
+      }
+      group = unassigned;
+    } else {
+      group = byCode.get(code);
+      if (!group) {
+        group = unknown.get(code);
+        if (!group) {
+          group = { location: null, label: code + '（未登记库位）', items: [] };
+          unknown.set(code, group);
+          groups.push(group);
+        }
+      }
+    }
+    group.items.push(item);
+  });
+  groups.forEach((group) => group.items.sort((a, b) => String(a.code).localeCompare(String(b.code))));
+  const visibleGroups = q ? groups.filter((group) => group.items.length) : groups;
+  if (!visibleGroups.length) {
+    el.innerHTML = q
+      ? `<div class="empty">没有找到匹配“${esc(q)}”的设备。</div>`
+      : '<div class="empty">还没有设备。点击“新增设备”记录万用表、示波器、开发板等。</div>';
+    return;
+  }
+  const rows = [];
+  visibleGroups.forEach((group) => {
+    const loc = group.location;
+    const title = loc
+      ? `<span class="hier-level">库位</span><span class="hier-location-name">${esc(group.label)}</span>${loc.note ? `<span class="hier-count">${esc(loc.note)}</span>` : ''}`
+      : `<span class="hier-level">库位</span><span class="hier-location-name">${esc(group.label)}</span>`;
+    const actions = loc
+      ? `<div class="hier-qr-wrap">
+          <button class="btn small" onclick="openEquipment(null, '${esc(loc.code)}')">设备入库</button>
+          <button class="btn small" onclick="openLocation(${loc.id})">编辑库位</button>
+          <button class="btn small danger" onclick="deleteLocation(${loc.id})">删除库位</button>
+        </div>`
+      : '';
+    rows.push(`<tr class="hier-location-row"><td colspan="6"><div class="hier-location-line">
+      <div class="hier-location-title">${title}<span class="hier-count">${group.items.length} 台设备</span></div>
+      ${actions}
+    </div></td></tr>`);
+    if (!group.items.length) {
+      rows.push('<tr class="hier-empty-row"><td colspan="6">暂无设备</td></tr>');
+      return;
+    }
+    rows.push('<tr class="hier-column-row"><td>序号</td><td>型号</td><td>编号</td><td>名称</td><td>状态</td><td class="hier-action-cell">操作</td></tr>');
+    group.items.forEach((x, index) => {
+      rows.push(`<tr class="equipment-row">
+        <td>${String(index + 1).padStart(2, '0')}</td>
+        <td>${esc(x.model || '-')}</td>
+        <td><strong>${esc(x.code)}</strong></td>
+        <td>${x.image_url ? `<img class="equipment-thumb" src="${esc(x.image_url)}" alt="${esc(x.name)}">` : ''}${esc(x.name)}</td>
+        <td><span class="pill ${statusClass(x.status)}">${esc(x.status_label || '在位')}</span></td>
+        <td class="hier-action-cell"><div class="hier-actions">
+          <button class="btn small" onclick="openEquipmentDetail(${x.id})">设备码</button>
+          <button class="btn small" onclick="openEquipment(${x.id})">编辑</button>
+          <button class="btn small danger" onclick="deleteEquipment(${x.id})">删除</button>
+        </div></td>
+      </tr>`);
+    });
+  });
+  el.innerHTML = `<div class="hierarchy-wrap"><table class="hierarchy-table equipment-table">
+    <colgroup><col style="width:9%"><col style="width:20%"><col style="width:17%"><col style="width:18%"><col style="width:16%"><col style="width:20%"></colgroup>
+    <tbody>${rows.join('')}</tbody>
+  </table></div>`;
+}
+
+function setEquipmentImagePreview(url) {
+  const wrap = $('eImagePreviewWrap');
+  const preview = $('eImagePreview');
+  if (!wrap || !preview) return;
+  if (url) {
+    preview.src = url;
+    wrap.style.display = 'flex';
+  } else {
+    preview.removeAttribute('src');
+    wrap.style.display = 'none';
+  }
+}
+
+function clearEquipmentImage() {
+  state.pendingEquipmentImage = null;
+  state.removeEquipmentImage = true;
+  if ($('eImage')) $('eImage').value = '';
+  setEquipmentImagePreview('');
+}
+
+function openEquipmentDetail(id) {
+  const x = (state.equipment || []).find((item) => item.id === id);
+  if (!x) { toast('找不到这个设备', true); return; }
+  const loc = (state.locations || []).find((item) => item.code === x.location_code);
+  const locationName = loc ? loc.name : (x.location_code || '未填写库位');
+  $('equipmentDetailTitle').textContent = '设备二维码';
+  $('equipmentDetailBody').innerHTML = `
+    <div class="box-detail-top">
+      <div class="box-detail-meta">
+        <h2>${esc(x.name)}</h2>
+        <div class="muted">型号：${esc(x.model || '-')}</div>
+        <div class="muted">编号：${esc(x.code)}</div>
+        <div class="muted">设备库位：${esc(locationName)}</div>
+        <div class="muted">状态：${esc(x.status_label || '在位')}</div>
+        <div class="muted">入库日期：${esc(x.purchase_date || '无')}</div>
+        <div class="muted">价格：${Number(x.price) > 0 ? '¥' + Number(x.price).toFixed(2) : '未填写'}</div>
+        <div class="muted">备注：${esc(x.note || '无')}</div>
+        <div style="margin-top:10px">
+          <button class="btn small" onclick="closeModal('equipmentDetailModal'); openEquipment(${x.id})">编辑设备</button>
+          <select id="equipmentPrintMode" class="select" aria-label="设备标签类型" style="width:auto;margin:0 4px;vertical-align:middle">
+            <option value="normal">普通标签</option>
+            <option value="rope">绳用双联标签（25×38+40，左右同内容）</option>
+          </select>
+          <button class="btn small primary" onclick="printEquipmentOnPc('${esc(x.code)}')">发送到打印机</button>
+        </div>
+      </div>
+      <div class="qr-box">
+        <img src="/box/api/equipment-qr/${encodeURIComponent(x.code)}.svg" alt="设备二维码">
+        <div style="margin-top:5px">30×40mm（横向） · 名称+二维码</div>
+      </div>
+    </div>
+    ${x.image_url ? `<img class="equipment-photo" src="${esc(x.image_url)}" alt="${esc(x.name)}">` : ''}`;
+  openModal('equipmentDetailModal');
+}
+
+async function printEquipmentOnPc(code) {
+  const layout = $('equipmentPrintMode') ? $('equipmentPrintMode').value : 'normal';
+  toast('正在查找 GB20 打印机，请稍候…', false, 20000);
+  try {
+    const data = await api('/box/api/print-equipment/', {
+      method: 'POST',
+      body: JSON.stringify({ code, layout }),
+    });
+    toast(data.message || '已发送到打印机', false, 4000);
+  } catch (e) { toast(e.message, true, 7000); }
+}
+
+function openEquipment(id = null, locationCode = null) {
+  state.editingEquipmentId = id;
+  state.pendingEquipmentImage = null;
+  state.removeEquipmentImage = false;
+  if ($('eImage')) $('eImage').value = '';
+  $('equipmentTitle').textContent = id ? '编辑设备' : '新增设备';
+  fillBoxSelects();
+  if (id) {
+    const x = state.equipment.find((e) => e.id === id);
+    if (!x) return;
+    $('eModel').value = x.model || '';
+    $('eCode').value = x.code || '';
+    $('eName').value = x.name || '';
+    $('eLocation').value = x.location_code || '';
+    $('eStatus').value = x.status || 'in_use';
+    $('ePurchaseDate').value = x.purchase_date || '';
+    $('ePrice').value = Number(x.price) > 0 ? x.price : '';
+    $('eNote').value = x.note || '';
+    setEquipmentImagePreview(x.image_url || '');
+  } else {
+    $('equipmentForm').reset();
+    $('eStatus').value = 'in_use';
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    $('ePurchaseDate').value = today;
+    if (locationCode) $('eLocation').value = locationCode;
+    setEquipmentImagePreview('');
+  }
+  openModal('equipmentModal');
+}
+
+$('eImage').addEventListener('change', (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    toast('请选择图片文件', true);
+    event.target.value = '';
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    toast('图片不能超过 10MB', true);
+    event.target.value = '';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = () => {
+      const maxSide = 1280;
+      let width = image.naturalWidth;
+      let height = image.naturalHeight;
+      if (width > maxSide || height > maxSide) {
+        const scale = Math.min(maxSide / width, maxSide / height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, width);
+      canvas.height = Math.max(1, height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      state.pendingEquipmentImage = dataUrl;
+      state.removeEquipmentImage = false;
+      setEquipmentImagePreview(dataUrl);
+    };
+    image.onerror = () => toast('图片读取失败', true);
+    image.src = reader.result;
+  };
+  reader.onerror = () => toast('图片读取失败', true);
+  reader.readAsDataURL(file);
+});
+
+$('equipmentForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    code: $('eCode').value.trim(),
+    name: $('eName').value.trim(),
+    model: $('eModel').value.trim(),
+    location_code: $('eLocation').value,
+    status: $('eStatus').value,
+    purchase_date: $('ePurchaseDate').value,
+    price: parseFloat($('ePrice').value || '0') || 0,
+    note: $('eNote').value.trim(),
+  };
+  if (state.pendingEquipmentImage) payload.image_data = state.pendingEquipmentImage;
+  if (state.removeEquipmentImage && state.editingEquipmentId) payload.remove_image = true;
+  try {
+    if (state.editingEquipmentId) {
+      await api('/box/api/equipment/' + state.editingEquipmentId + '/', { method: 'PUT', body: JSON.stringify(payload) });
+      toast('设备已更新');
+    } else {
+      await api('/box/api/equipment/', { method: 'POST', body: JSON.stringify(payload) });
+      toast('设备已保存');
+    }
+    state.pendingEquipmentImage = null;
+    state.removeEquipmentImage = false;
+    closeModal('equipmentModal');
+    await loadEquipment();
+  } catch (err) { toast(err.message, true); }
+});
+
+async function deleteEquipment(id) {
+  if (!confirm('确定删除这个设备记录？')) return;
+  try { await api('/box/api/equipment/' + id + '/', { method: 'DELETE' }); toast('已删除'); await loadEquipment(); }
+  catch (e) { toast(e.message, true); }
+}
+
+function openLocation(id = null) {
+  state.editingLocationId = id;
+  $('locationTitle').textContent = id ? '编辑设备库位' : '新增设备库位';
+  $('locationForm').reset();
+  if (id) {
+    const l = state.locations.find((x) => x.id === id);
+    if (!l) return;
+    $('lName').value = l.name;
+    $('lNote').value = l.note || '';
+  }
+  openModal('locationModal');
+}
+
+$('locationForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = { name: $('lName').value.trim(), note: $('lNote').value.trim() };
+  try {
+    if (state.editingLocationId) {
+      await api('/box/api/equipment-locations/' + state.editingLocationId + '/', { method: 'PUT', body: JSON.stringify(payload) });
+      toast('设备库位已更新');
+    } else {
+      await api('/box/api/equipment-locations/', { method: 'POST', body: JSON.stringify(payload) });
+      toast('设备库位已保存');
+    }
+    closeModal('locationModal');
+    await loadLocations();
+    await loadEquipment();
+  } catch (err) { toast(err.message, true); }
+});
+
+async function deleteLocation(id) {
+  if (!confirm('确定删除这个设备库位？')) return;
+  try { await api('/box/api/equipment-locations/' + id + '/', { method: 'DELETE' }); toast('已删除'); await loadLocations(); }
+  catch (e) { toast(e.message, true); }
+}
+
+boot();
+</script>
+</body>
+</html>

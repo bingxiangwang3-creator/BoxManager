@@ -1,0 +1,27 @@
+version: "3"
+services:
+  boxmanager:
+    image: python:3.10-slim
+    container_name: boxmanager
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+    working_dir: /app
+    environment:
+      BOX_DB_PATH: /data/db.sqlite3
+      BOX_BACKUP_DIR: /app/backups
+      BOX_PRINT_TRANSPORT: usb
+      BOX_PRINTER_DEVICE: /dev/usb/lp0
+      BOX_PRINTER_HEAD_MM: "24"
+      PIP_PROGRESS_BAR: "off"
+    command: sh -c "pip install --no-cache-dir --progress-bar off -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements-nas.txt && sh /app/entrypoint.sh"
+    devices:
+      - /dev/usb/lp0:/dev/usb/lp0
+    security_opt:
+      - seccomp:unconfined
+    volumes:
+      - /share/Container/boxmanager/BoxManager-NAS:/app
+      - /share/Container/boxmanager/BoxManager-NAS/data:/data
+      - /share/Container/boxmanager/BoxManager-NAS/media:/app/media
+      - /share/Container/boxmanager/BoxManager-NAS/backups:/app/backups
+      - /share/Container/boxmanager/BoxManager-NAS/fonts/wqy-zenhei.ttc:/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc:ro

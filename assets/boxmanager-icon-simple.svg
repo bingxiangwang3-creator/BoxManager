@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071d43"/>
+      <stop offset="0.52" stop-color="#123d83"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#9ec4ff" stop-opacity="0.38"/>
+      <stop offset="0.65" stop-color="#4285f4" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#4285f4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="boxFace" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e3eeff"/>
+    </linearGradient>
+    <linearGradient id="flap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c8dcff"/>
+    </linearGradient>
+    <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="24" stdDeviation="26" flood-color="#02122f" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+
+  <rect x="40" y="40" width="944" height="944" rx="222" fill="url(#bg)"/>
+  <rect x="40" y="40" width="944" height="944" rx="222" fill="url(#glow)"/>
+  <rect x="58" y="58" width="908" height="908" rx="206" fill="none" stroke="#ffffff" stroke-opacity="0.13" stroke-width="6"/>
+
+  <g filter="url(#softShadow)" transform="translate(0 -79)">
+    <!-- back flap -->
+    <path d="M300 452 L382 352 H642 L724 452 Z" fill="url(#flap)"/>
+    <!-- open box interior -->
+    <path d="M300 452 H724 L792 542 H232 Z" fill="#0a2248"/>
+    <path d="M300 452 H724" fill="none" stroke="#dbe9ff" stroke-width="12" stroke-linecap="round"/>
+    <!-- left and right flaps -->
+    <path d="M232 542 L300 452 L112 330 L48 432 Z" fill="url(#flap)"/>
+    <path d="M792 542 L724 452 L912 330 L976 432 Z" fill="url(#flap)"/>
+    <!-- box front -->
+    <path d="M232 542 H792 V794 Q792 852 734 852 H290 Q232 852 232 794 Z" fill="url(#boxFace)"/>
+    <path d="M232 542 H302 V852 H290 Q232 852 232 794 Z" fill="#c5dafc" fill-opacity="0.55"/>
+    <path d="M232 542 H792" fill="none" stroke="#ffffff" stroke-opacity="0.9" stroke-width="9"/>
+  </g>
+</svg>

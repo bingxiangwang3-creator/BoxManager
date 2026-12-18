@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.env
+data/db.sqlite3
+data/*.sqlite3
+media/*
+!media/.gitkeep
+backups/*
+!backups/.gitkeep
+*.log

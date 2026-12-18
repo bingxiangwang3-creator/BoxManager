@@ -1,0 +1,4 @@
+Django==4.1.2
+qrcode==7.4.2
+waitress==3.0.2
+Pillow==12.3.0
