@@ -1064,7 +1064,7 @@ async function refreshBoxes() {
   try {
     const data = await api('/box/api/boxes/');
     state.boxes = data.boxes;
-    state.boxLocations = data.box_locations || [];
+    state.boxLocations = (data.box_locations || []).slice().sort(compareLocations);
     state.lastBoxCode = data.last_box_code || '';
     if (($('boxSearch').value || '').trim()) {
       await runBoxSearch(false);
@@ -1076,6 +1076,19 @@ async function refreshBoxes() {
     }
     fillBoxSelects();
   } catch (e) { toast(e.message, true); }
+}
+
+function locationGroup(name) {
+  const text = String(name || '').trim();
+  if (text.includes('柜')) return 0;
+  if (text.includes('桌')) return 1;
+  return 2;
+}
+
+function compareLocations(a, b) {
+  const groupDiff = locationGroup(a) - locationGroup(b);
+  if (groupDiff !== 0) return groupDiff;
+  return String(a || '').localeCompare(String(b || ''), 'zh-CN', { numeric: true, sensitivity: 'base' });
 }
 
 function buildBoxHierarchy(boxes, locationNames = []) {
@@ -1110,7 +1123,7 @@ function buildBoxHierarchy(boxes, locationNames = []) {
       low_count: Number(box.low_count) || 0,
     });
   });
-  return [...locationMap.values()];
+  return [...locationMap.values()].sort((a, b) => compareLocations(a.location, b.location));
 }
 
 function buildItemHierarchy(items) {
@@ -1142,13 +1155,12 @@ function buildItemHierarchy(items) {
     box.total_qty += component.qty;
   });
   const result = [...locationMap.values()];
-  const locationOrder = new Map((state.boxLocations || []).map((name, index) => [name, index]));
   const boxOrder = new Map((state.boxes || []).map((box, index) => [box.bin_name, index]));
   result.forEach((group) => {
     group.boxes.sort((a, b) => (boxOrder.get(a.bin_name) ?? Number.MAX_SAFE_INTEGER) - (boxOrder.get(b.bin_name) ?? Number.MAX_SAFE_INTEGER));
     group.boxes.forEach((box) => box.components.sort((a, b) => a.goods_code.localeCompare(b.goods_code)));
   });
-  result.sort((a, b) => (locationOrder.get(a.location) ?? Number.MAX_SAFE_INTEGER) - (locationOrder.get(b.location) ?? Number.MAX_SAFE_INTEGER));
+  result.sort((a, b) => compareLocations(a.location, b.location));
   return result;
 }
 

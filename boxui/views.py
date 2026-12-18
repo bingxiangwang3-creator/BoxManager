@@ -46,6 +46,29 @@ def _json_error(message, status=400):
     return JsonResponse({'ok': False, 'error': message}, status=status)
 
 
+def _location_sort_key(name):
+    """Sort cabinets first, then tables, then other locations.
+
+    Within each group use a natural name order so 2号柜 comes before 10号柜.
+    """
+    text = str(name or '').strip()
+    if '柜' in text:
+        group = 0
+    elif '桌' in text:
+        group = 1
+    else:
+        group = 2
+    parts = []
+    for part in re.split(r'(\d+)', text):
+        if not part:
+            continue
+        if part.isdigit():
+            parts.append((0, int(part)))
+        else:
+            parts.append((1, part))
+    return (group, tuple(parts), text)
+
+
 def _remember_box_location(name, creater=''):
     location = str(name or '').strip()
     if location:
@@ -344,7 +367,7 @@ def api_boxes(request):
         by_bin.setdefault(row.bin_name, []).append(row)
     result = [_box_summary(box, by_bin.get(box.bin_name, []), goods_map) for box in boxes]
     latest = BoxMeta.objects.filter(deleted_at__isnull=True).order_by('-create_time').first()
-    box_locations = list(BoxLocation.objects.order_by('create_time', 'id').values_list('name', flat=True))
+    box_locations = sorted(BoxLocation.objects.values_list('name', flat=True), key=_location_sort_key)
     return JsonResponse({'ok': True, 'boxes': result, 'box_locations': box_locations, 'last_box_code': latest.bin_name if latest else ''})
 
 
@@ -355,7 +378,7 @@ def api_box_locations(request):
     if error:
         return error
     if request.method == 'GET':
-        locations = list(BoxLocation.objects.order_by('create_time', 'id').values_list('name', flat=True))
+        locations = sorted(BoxLocation.objects.values_list('name', flat=True), key=_location_sort_key)
         return JsonResponse({'ok': True, 'locations': locations})
     data = _body(request)
     name = str(data.get('name') or '').strip()
