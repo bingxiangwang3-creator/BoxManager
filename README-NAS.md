@@ -29,7 +29,8 @@ NAS 版连接 GB20 时必须满足：
   - `25×38+40` 绳用双联标签会把 25mm 纸张左右各 0.5mm 的不可打印边裁掉，标签主体和 40mm 尾巴长度保持不变。
 - 当前使用 200dpi 非压缩位图；300dpi 未在本项目中单独验证。
 - NAS 版使用 SQLite，适合内部小规模使用。不要让多个应用同时写同一个数据库。
-- USB 重新插拔后如果 `/dev/usb/lp0` 被重建，容器可能还需要重启一次。
+- 容器通过设备 cgroup 权限动态访问 `/dev/usb/lp0`，不再依赖容器启动时打印机必须在位；USB 插拔后会自动重新连接，网页不会因为打印机暂时不在线而启动失败。
+- compose 使用 `restart: always`，NAS 重启后 Docker 会尝试自动拉起容器；网页可以先于打印机恢复。
 - Web 进程启动时会保持 `/dev/usb/lp0` 打开，并持续被动读取打印机状态；打印前后会等待打印机就绪。这样可以避免 GB20 休眠或回纸定位时把第一次打印任务静默丢掉（表现为需要点两次才出纸）。
 
 ## 前置条件
@@ -83,8 +84,9 @@ QTS 自带的“控制台 → 外部设备 → USB 打印机”页面不需要�
 `docker-compose.gui.yml` 已经包含：
 
 ```yaml
-devices:
-  - /dev/usb/lp0:/dev/usb/lp0
+restart: always
+device_cgroup_rules:
+  - "c 180:* rwm"
 security_opt:
   - seccomp:unconfined
 environment:
@@ -92,6 +94,8 @@ environment:
   BOX_PRINTER_DEVICE: /dev/usb/lp0
   BOX_PRINTER_HEAD_MM: "24"
 ```
+
+容器入口会创建稳定的 `/dev/usb/lp0` 设备节点，并由 cgroup 规则允许访问 180 号设备；因此打印机未接入时网页仍可启动，接入后自动恢复打印。
 
 部署包内已带中文字体 `fonts/wqy-zenhei.ttc`，容器启动时只需安装 Python 依赖，再启动 Django/Waitress。首次启动可能需要几分钟。
 
@@ -143,7 +147,7 @@ http://172.18.16.220:8008/box/
 | `BOX_PRINTER_DEVICE` | `/dev/usb/lp0` | 容器内设备节点 |
 | `BOX_PRINTER_HEAD_MM` | `24` | 绳用标签适配的打印头可用宽度，按毫米计算；普通 40×30 标签不受影响 |
 
-打印失败时先看页面错误信息；如果提示没有 `/dev/usb/lp0`，用上面的 SSH 命令确认 USB 是否仍在总线中。设备暂时掉线时可以重新插拔，然后重启 `boxmanager` 容器。
+打印失败时先看页面错误信息；如果提示没有 `/dev/usb/lp0`，用上面的 SSH 命令确认 USB 是否仍在总线中。设备暂时掉线时可以重新插拔；容器会动态重连，通常不需要重启。如果 NAS 重启后被手动停止过，可以在 Container Station 中启动，或执行 `docker start boxmanager`。
 
 ## 数据目录
 

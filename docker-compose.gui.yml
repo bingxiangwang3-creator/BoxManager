@@ -3,7 +3,7 @@ services:
   boxmanager:
     image: python:3.10-slim
     container_name: boxmanager
-    restart: unless-stopped
+    restart: always
     ports:
       - "8008:8008"
     working_dir: /app
@@ -15,8 +15,8 @@ services:
       BOX_PRINTER_HEAD_MM: "24"
       PIP_PROGRESS_BAR: "off"
     command: sh -c "pip install --no-cache-dir --progress-bar off -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements-nas.txt && sh /app/entrypoint.sh"
-    devices:
-      - /dev/usb/lp0:/dev/usb/lp0
+    device_cgroup_rules:
+      - "c 180:* rwm"
     security_opt:
       - seccomp:unconfined
     volumes:
